@@ -1,0 +1,40 @@
+﻿.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 20px;
+  background: var(--sidebar);
+}
+
+.login-card {
+  width: min(100%, 420px);
+  padding: clamp(24px, 5vw, 36px);
+  box-shadow: var(--modal-shadow);
+}
+
+.login-heading { display: grid; justify-items: start; gap: 8px; margin-bottom: 24px; }
+.login-heading .brand-mark { width: 40px; height: 40px; margin-bottom: 4px; }
+.login-form { display: grid; gap: 16px; }
+.login-form label { display: grid; gap: 6px; font-weight: 600; }
+.login-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 400;
+}
+.login-password-field { display: grid; gap: 6px; }
+.login-password-field > div { position: relative; }
+.login-password-field input { padding-right: 44px; }
+.login-password-field .icon-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: transparent;
+}
+.login-error { padding: 8px 10px; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 13px; }
+.login-form .button { min-height: 42px; }
+

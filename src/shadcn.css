@@ -1,0 +1,31 @@
+﻿/* Compile shadcn utilities without Tailwind Preflight for the existing dashboard. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+
+@source "./components/ui";
+
+@theme {
+  --breakpoint-md: 58.75rem;
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--muted);
+  --color-sidebar-accent: var(--sidebar-hover);
+  --color-sidebar-accent-foreground: white;
+  --color-sidebar-border: var(--sidebar-hover);
+  --color-sidebar-ring: var(--secondary-blue);
+  --color-background: var(--surface);
+  --color-foreground: var(--text);
+  --color-muted-foreground: var(--meta);
+  --color-accent: var(--page);
+  --color-accent-foreground: var(--primary);
+  --color-secondary: var(--sidebar-hover);
+  --color-ring: var(--secondary-blue);
+  --color-primary: var(--primary);
+  --color-primary-foreground: white;
+  --color-destructive: var(--danger);
+}
