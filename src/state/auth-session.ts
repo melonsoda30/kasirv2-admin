@@ -1,6 +1,16 @@
-﻿const endpoint = "https://license.dhcsupplement.co.id/API/login";
+﻿import { isCancelledError } from "@tanstack/react-query";
+import { clearAdminData, queryClient } from "./query-client";
+
+const endpoint = "https://license.dhcsupplement.co.id/API/login.php";
 const storageKey = "licensehub-admin-session-v1";
 const refreshWindow = 30_000;
+const sessionKey = ["auth", "session"] as const;
+
+queryClient.setQueryDefaults(sessionKey, {
+  gcTime: Infinity,
+  networkMode: "always",
+  staleTime: 0,
+});
 
 export type AdminIdentity = {
   username: string;
@@ -57,18 +67,22 @@ function readStoredToken() {
   }
 }
 
-let session: Session | null = null;
 let sessionVersion = 0;
 let refreshToken = readStoredToken() ?? null;
 let storageWritable = true;
-let refreshing: {
-  token: string;
-  promise: Promise<AdminIdentity | null>;
-} | null = null;
 
-function saveSession(next: Session | null) {
-  session = next;
-  refreshToken = next?.refreshToken ?? null;
+function cachedSession() {
+  return queryClient.getQueryData<Session | null>(sessionKey) ?? null;
+}
+
+function replaceCachedSession(next: Session | null) {
+  // Let an in-flight token rotation finish so its result can be revoked.
+  void queryClient.cancelQueries({ queryKey: sessionKey, exact: true });
+  queryClient.setQueryData(sessionKey, next);
+}
+
+function storeRefreshToken(token: string | null) {
+  refreshToken = token;
   try {
     if (refreshToken) sessionStorage.setItem(storageKey, refreshToken);
     else sessionStorage.removeItem(storageKey);
@@ -79,9 +93,10 @@ function saveSession(next: Session | null) {
 
 async function authRequest(
   action: "login" | "refresh" | "logout",
-  body?: Record<string, string>,
+  body?: FormData | Record<string, string>,
   bearer?: string,
 ): Promise<unknown> {
+  const isFormData = body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(endpoint + "?action=" + action, {
@@ -92,10 +107,10 @@ async function authRequest(
       signal: AbortSignal.timeout(12_000),
       headers: {
         Accept: "application/json",
-        ...(body && { "Content-Type": "application/json" }),
+        ...(body && !isFormData && { "Content-Type": "application/json" }),
         ...(bearer && { Authorization: "Bearer " + bearer }),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: isFormData ? body : body && JSON.stringify(body),
     });
   } catch {
     throw new AuthError("Server login tidak dapat dihubungi. Coba lagi.");
@@ -152,55 +167,73 @@ function readSessionResponse(data: unknown): Session {
 
 export async function signIn(fields: FormData) {
   try {
-    const next = readSessionResponse(
-      await authRequest("login", {
-        username: String(fields.get("username") ?? ""),
-        password: String(fields.get("password") ?? ""),
-      }),
-    );
+    const next = readSessionResponse(await authRequest("login", fields));
     sessionVersion++;
-    saveSession(next);
+    storeRefreshToken(next.refreshToken);
+    replaceCachedSession(next);
+    clearAdminData();
   } finally {
     fields.delete("password");
   }
 }
 
-export async function getActiveAdmin(rejectedToken?: string): Promise<AdminIdentity | null> {
+async function getSession(rejectedToken?: string): Promise<Session | null> {
   const storedToken = storageWritable ? readStoredToken() : undefined;
   if (storedToken !== undefined && storedToken !== refreshToken) {
-    session = null;
+    sessionVersion++;
     refreshToken = storedToken;
+    replaceCachedSession(null);
+    clearAdminData();
   }
   const token = refreshToken;
   if (!token) return null;
-  if (session && session.accessToken !== rejectedToken && session.expiresAt > Date.now() + refreshWindow)
-    return session.admin;
-  if (refreshing?.token !== token) {
-    const promise = authRequest("refresh", { refresh_token: token })
-      .then((data) => {
-        const next = readSessionResponse(data);
-        if (refreshToken === token) saveSession(next);
-        else void revokeSession(next.accessToken);
-        return session?.admin ?? null;
-      })
-      .catch((error: unknown) => {
-        if (error instanceof AuthError && error.status === 401) {
-          if (refreshToken === token) saveSession(null);
-          return session?.admin ?? null;
+  const session = cachedSession();
+  if (
+    session &&
+    queryClient.getQueryState(sessionKey)?.fetchStatus !== "fetching" &&
+    session.accessToken !== rejectedToken &&
+    session.expiresAt > Date.now() + refreshWindow
+  )
+    return session;
+
+  try {
+    return await queryClient.fetchQuery({
+      queryKey: sessionKey,
+      queryFn: async () => {
+        const version = sessionVersion;
+        try {
+          const next = readSessionResponse(
+            await authRequest("refresh", { refresh_token: token }),
+          );
+          if (version !== sessionVersion || token !== refreshToken) {
+            void revokeSession(next.accessToken);
+            return cachedSession();
+          }
+          storeRefreshToken(next.refreshToken);
+          return next;
+        } catch (error) {
+          if (version !== sessionVersion || token !== refreshToken)
+            return cachedSession();
+          if (!(error instanceof AuthError) || error.status !== 401) throw error;
+          storeRefreshToken(null);
+          return null;
         }
-        throw error;
-      })
-      .finally(() => {
-        if (refreshing?.token === token) refreshing = null;
-      });
-    refreshing = { token, promise };
+      },
+    });
+  } catch (error) {
+    if (isCancelledError(error)) return cachedSession();
+    throw error;
   }
-  return refreshing.promise;
+}
+
+export async function getActiveAdmin(
+  rejectedToken?: string,
+): Promise<AdminIdentity | null> {
+  return (await getSession(rejectedToken))?.admin ?? null;
 }
 
 export async function getAdminAccessToken(rejectedToken?: string) {
-  await getActiveAdmin(rejectedToken);
-  return session?.accessToken ?? null;
+  return (await getSession(rejectedToken))?.accessToken ?? null;
 }
 
 export function getSessionVersion() {
@@ -208,7 +241,9 @@ export function getSessionVersion() {
 }
 
 export function discardAdminSession(rejectedToken: string) {
-  if (session?.accessToken === rejectedToken) saveSession(null);
+  if (cachedSession()?.accessToken !== rejectedToken) return;
+  storeRefreshToken(null);
+  replaceCachedSession(null);
 }
 
 async function revokeSession(token: string) {
@@ -216,12 +251,15 @@ async function revokeSession(token: string) {
 }
 
 export async function endSession() {
+  const session = cachedSession();
   const token =
     session && session.expiresAt > Date.now()
       ? session.accessToken
       : refreshToken;
   sessionVersion++;
-  saveSession(null);
+  storeRefreshToken(null);
+  replaceCachedSession(null);
+  clearAdminData();
   if (token) await revokeSession(token);
 }
 

@@ -1,111 +1,329 @@
-import { Link, useLocation, useParams, useRouter } from '@tanstack/react-router'
-import { dateLabel, money, statuses } from '../data'
-import { customerList, isActiveAccount } from '../customers'
-import { adminRouteIds, paths } from '../routes'
-import type { ActivityItem } from '../activity'
-import { Account, Badge, EmptyRow, Icon, LicenseDate, Quota, Table, Timeline } from '../components/admin'
-import { useAdminOutlet } from '../state/admin-outlet'
+import { useQuery } from "@tanstack/react-query";
+import { useParams } from "@tanstack/react-router";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Activity } from "lucide-react";
+import { Badge, Table } from "../components/admin";
+import { Button } from "../components/ui/button";
+import { Skeleton } from "../components/ui/skeleton";
+import { customerStatusLabels } from "../customers";
+import { money } from "../data";
+import { adminRouteIds } from "../routes";
+import {
+  customerDetailQuery,
+  type CustomerLicense,
+  type CustomerPayment,
+  type CustomerDetailData,
+} from "../state/customer-api";
 
-const firstCustomer = 'CUS-2481'
-const customerActivity: ActivityItem[] = [
-  { icon: 'card', tone: 'green', title: 'Pembayaran diterima', detail: 'Paket 6 Bulan — Rp 270.000', time: '2 hari lalu' },
-  { icon: 'key', tone: 'blue', title: 'Lisensi diperpanjang', detail: 'LIC-KASI-8F3K-92XM → 12 Jun 2027', time: '2 hari lalu' },
-  { icon: 'device', tone: 'blue', title: 'Perangkat baru diaktifkan', detail: 'macOS — Jakarta, ID', time: '1 bulan lalu' },
-  { icon: 'refresh', tone: 'amber', title: 'Paket diubah', detail: '1 Bulan → 6 Bulan', time: '2 bulan lalu' },
-]
+const card = "min-w-0 rounded-xl border border-slate-200 bg-white";
+const dateFormatter = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" });
 
-type CustomerAction = 'issue' | 'renew' | 'change' | 'suspend' | 'invoice' | 'payment'
+function formatDate(value: string | null) {
+  if (!value) return "—";
+  const date = new Date(value.slice(0, 10) + "T00:00:00");
+  return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date);
+}
+
+function formatTimestamp(value: string | null) {
+  if (!value) return "—";
+  const time = value.slice(11, 16);
+  return time ? formatDate(value) + ", " + time : formatDate(value);
+}
+
+const licenseColumns: ColumnDef<CustomerLicense>[] = [
+  {
+    id: "account",
+    header: "Akun",
+    cell: ({ row: { original } }) => (
+      <div>
+        <div className="font-medium">{original.account_name || "—"}</div>
+        <div className="text-xs text-slate-500">
+          {original.account_role_label}
+        </div>
+      </div>
+    ),
+  },
+  {
+    accessorKey: "license_key",
+    header: "Kode Lisensi",
+    meta: { cellProps: () => ({ className: "font-mono text-xs" }) },
+  },
+  {
+    id: "plan",
+    header: "Paket",
+    cell: ({ row: { original } }) => (
+      <div>
+        {original.product}
+        <div className="text-xs text-slate-500">{original.plan}</div>
+      </div>
+    ),
+  },
+  {
+    id: "devices",
+    header: "Perangkat",
+    cell: ({ row: { original } }) => (
+      <span className="whitespace-nowrap tabular-nums">
+        {original.device_used} / {original.device_limit}
+      </span>
+    ),
+  },
+  {
+    id: "expires",
+    header: "Berlaku Sampai",
+    accessorFn: (license) => formatDate(license.expires_at),
+  },
+  {
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => <Badge label={row.original.status_label} />,
+  },
+];
+
+const paymentStatuses: Record<string, string> = {
+  paid: "Lunas",
+  pending: "Menunggu pembayaran",
+  failed: "Gagal",
+  expired: "Kedaluwarsa",
+};
+
+function paymentColumns(
+  accounts: Map<string, string | null>,
+): ColumnDef<CustomerPayment>[] {
+  return [
+    {
+      accessorKey: "invoice_no",
+      header: "No. Invoice",
+      meta: { cellProps: () => ({ className: "font-mono text-xs" }) },
+    },
+    {
+      id: "account",
+      header: "Akun",
+      accessorFn: (payment) =>
+        accounts.get(payment.license_key) || payment.license_key || "—",
+    },
+    {
+      id: "period",
+      header: "Periode",
+      accessorFn: ({ period_start, period_end }) =>
+        period_start || period_end
+          ? formatDate(period_start) + " – " + formatDate(period_end)
+          : "—",
+    },
+    {
+      id: "amount",
+      header: "Nominal",
+      accessorFn: (payment) => payment.amount_text || money(payment.amount),
+    },
+    {
+      id: "method",
+      header: "Metode",
+      accessorFn: (payment) => payment.method || "—",
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: ({ row }) => (
+        <Badge
+          label={paymentStatuses[row.original.status] ?? row.original.status}
+        />
+      ),
+    },
+    {
+      id: "paid",
+      header: "Dibayar Pada",
+      accessorFn: (payment) => formatTimestamp(payment.paid_at),
+    },
+  ];
+}
 
 export default function CustomerDetailPage() {
-  const { id } = useParams({ from: adminRouteIds.customerDetail })
-  const { state } = useLocation()
-  const router = useRouter()
-  const { data: { licenses, plans, invoices }, openPanel, copy } = useAdminOutlet()
-  const openLicense = (key: string) => openPanel({ type: 'license', key })
-  const action = (type: CustomerAction, key?: string) => openPanel({ type, key, customerId: id })
-  function back() {
-    if (state.fromCustomerList && router.history.canGoBack()) router.history.back()
-    else void router.navigate({ to: paths.customers })
-  }
-  const customer = customerList(licenses).find((row) => row.customerId === id)
-  const all = licenses.filter((row) => row.customerId === id)
-  const accounts = all.filter((row) => row.status !== 'revoked').sort((a, b) => Number(b.role === 'Pemilik') - Number(a.role === 'Pemilik'))
-  const history = invoices.filter((invoice) => all.some((row) => row.key === invoice.key))
-  const pendingInvoices = history.filter((invoice) => !invoice.paid)
-  const accountPending = accounts.filter((row) => row.status === 'pending')
-  const pendingTotal = pendingInvoices.reduce((sum, invoice) => sum + invoice.amount, 0)
-  const paid = history.filter((invoice) => invoice.paid)
-  const active = accounts.filter(isActiveAccount).length
-  const primaryPlan = plans.find((plan) => plan.id === customer?.planId)
-  const timeline = id === firstCustomer ? customerActivity : []
+  const { id } = useParams({ from: adminRouteIds.customerDetail });
+  const customerId = Number(id);
+  const validId =
+    /^\d+$/.test(id) && Number.isSafeInteger(customerId) && customerId > 0;
+  const result = useQuery({
+    ...customerDetailQuery(customerId),
+    enabled: validId,
+  });
 
-  if (!customer) return <section className="card empty"><Icon name="users" size={24} /><h1>Pelanggan tidak ditemukan</h1><button className="button primary" onClick={back}>Daftar Pelanggan</button></section>
-
-  const email = id === firstCustomer ? 'billing@sinarabadi.co.id' : customer.email
-  const profile = id === firstCustomer
-    ? [['Nama PIC', 'Andi Saputra'], ['Telepon', '+62 812-3884-1190'], ['NPWP', '01.234.567.8-901.000'], ['Alamat', 'Jl. Sudirman No. 45, Jakarta']]
-    : [['Nama PIC', '—'], ['Telepon', '—'], ['NPWP', '—'], ['Alamat', '—']]
-  const initials = customer.customer.split(' ').filter((word) => !['PT', 'CV'].includes(word)).slice(0, 2).map((word) => word[0]).join('')
-
-  return <>
-    <button className="back-link" onClick={back}><Icon name="left" size={15} />Kembali ke daftar pelanggan</button>
-    <section className="card customer-profile"><div className="profile-identity"><span className="profile-avatar">{initials}</span><div>
-      <div className="identity-heading"><h1>{customer.customer}</h1><Badge status={customer.status} label={customer.statusLabel} /></div>
-      <div className="identity-meta"><span>{email}</span>{id === firstCustomer && <span className="muted">Pelanggan sejak 14 Mar 2024</span>}<span className="mono muted">ID: {id}</span></div>
-    </div></div><div className="actions">
-      <button className="button primary" onClick={() => action('renew', customer.key)}><Icon name="clock" />Perpanjang</button>
-      <button className="button secondary-button" onClick={() => action('change', customer.key)}><Icon name="box" />Ubah Paket</button>
-      <button className="button danger-button" disabled={accounts.every((row) => row.status === 'suspended')} onClick={() => action('suspend')}><Icon name="ban" />Nonaktifkan</button>
-    </div></section>
-
-    <nav className="chips customer-tabs" aria-label="Bagian detail pelanggan">
-      <Link to={paths.customerDetail} params={{ id }} hash="akun" replace state={state}>Lisensi <span>{accounts.length}</span></Link>
-      <Link to={paths.customerDetail} params={{ id }} hash="tagihan" replace state={state}>Pembayaran <span>{history.length}</span></Link>
-      <Link to={paths.customerDetail} params={{ id }} hash="aktivitas-pelanggan" replace state={state}>Aktivitas <span>{timeline.length}</span></Link>
-    </nav>
-
-    <div className="customer-grid">
-      <section className="card customer-info"><h2>Informasi Pelanggan</h2>
-        <dl>{[['Nama Perusahaan', customer.customer], ['Email', email], ...profile].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-        <h2>Ringkasan</h2><div className="customer-summary">
-          <div><span className="muted">Total dibayar</span><strong>{money(paid.reduce((total, invoice) => total + invoice.amount, 0))}</strong><small>{paid.length} pembayaran</small></div>
-          <div><span className="muted">Lisensi aktif</span><strong>{active}</strong><small>dari {accounts.length} akun</small></div>
-        </div><dl><div><dt>Paket saat ini</dt><dd>{primaryPlan?.name || '—'}</dd></div><div><dt>Masa aktif</dt><dd>{dateLabel(customer.expires)}</dd></div></dl>
-      </section>
-      <div className="customer-main">
-        <section className="card flush" id="akun"><div className="card-heading"><div><h2>Akun dalam Toko</h2><p className="muted">Akun kasir baru aktif setelah tagihannya lunas</p></div>
-          <button className="button secondary-button" onClick={() => action('issue')}><Icon name="plus" />Terbitkan</button></div>
-          <Table columns={['Akun', 'Kode Lisensi', 'Device', 'Berlaku Sampai', 'Status']}
-            footer={<><span>{accounts.length} akun · {active} aktif · {accountPending.length} menunggu bayar{pendingTotal ? ' · ' + money(pendingTotal) : ''}</span>
-              {pendingInvoices.length > 0 && <button className="button secondary-button" onClick={() => action('payment', pendingInvoices[0].id)}><Icon name="card" />Lihat instruksi bayar</button>}</>}>
-            {accounts.map((row) => <tr key={row.key}>
-              <td><Account license={row} email /></td>
-              <td><div className="inline"><button className="text-button mono" onClick={() => openLicense(row.key)}>{row.key}</button><button className="plain-icon" aria-label={'Salin ' + row.key} onClick={() => copy(row.key)}><Icon name="copy" size={14} /></button></div></td>
-              <td><Quota used={row.used} limit={row.limit} bar /></td><td><LicenseDate license={row} /></td>
-              <td><Badge status={row.status} label={row.statusLabel} />{row.status === 'pending' && pendingInvoices.some((invoice) => invoice.key === row.key) && <div><button className="text-button" onClick={() => action('payment', pendingInvoices.find((invoice) => invoice.key === row.key)?.id)}>Lihat tagihan</button></div>}</td>
-            </tr>)}
-            {!accounts.length && <EmptyRow columns={5}>Belum ada akun aktif.</EmptyRow>}
-          </Table>
-        </section>
-        <section className="card customer-activity" id="aktivitas-pelanggan"><h2>Riwayat Aktivitas</h2>{timeline.length ? <Timeline items={timeline} /> : <p className="muted">Belum ada aktivitas.</p>}</section>
-      </div>
+  return (
+    <div className="grid min-w-0 gap-5">
+      {!validId ? (
+        <p role="alert" className={card + " p-5"}>
+          ID pelanggan tidak valid.
+        </p>
+      ) : result.isPending ? (
+        <div role="status" className="grid gap-4">
+          <span className="sr-only">Memuat detail pelanggan</span>
+          <Skeleton className="h-28" />
+          <Skeleton className="h-64" />
+          <Skeleton className="h-40" />
+        </div>
+      ) : result.isError ? (
+        <div role="alert" className={card + " space-y-3 p-5"}>
+          <p>{result.error.message}</p>
+          <Button
+            variant="outline"
+            onClick={() => void result.refetch()}
+            disabled={result.isFetching}
+          >
+            {result.isFetching ? (
+              <Skeleton className="h-4 w-16" />
+            ) : (
+              "Coba lagi"
+            )}
+          </Button>
+        </div>
+      ) : (
+        <CustomerDetail data={result.data} />
+      )}
     </div>
+  );
+}
 
-    <section className="card flush billing-card" id="tagihan">
-      <div className="card-heading"><div><h2>Riwayat Tagihan</h2><p className="muted">Tagihan akun baru dan perpanjangan lisensi</p></div><div className="actions">
-        {pendingInvoices.length > 0 && <span className="badge badge-expiring">{pendingInvoices.length} menunggu bayar</span>}
-        <button className="button secondary-button" onClick={() => action('invoice', customer.key)}><Icon name="plus" />Terbitkan Tagihan</button>
-      </div></div>
-      <Table columns={['No. Invoice', 'Akun', 'Periode', 'Nominal', 'Metode', 'Status', 'Tanggal Bayar', 'Aksi']}>
-        {history.map((invoice) => { const row = all.find((license) => license.key === invoice.key)
-          return <tr key={invoice.id}>
-            <td><button className="text-button mono" onClick={() => action('payment', invoice.id)}>{invoice.id}</button></td><td>{row?.account} · {row?.role}</td><td>{invoice.period}</td>
-            <td className="numeric strong">{money(invoice.amount)}</td><td>{invoice.method}</td><td><Badge status={invoice.paid ? 'active' : 'pending'} label={invoice.paid ? 'Lunas' : statuses.pending} /></td><td>{invoice.paid || '—'}</td>
-            <td>{invoice.paid ? '—' : <button className="text-button" onClick={() => action('payment', invoice.id)}>Lihat tagihan</button>}</td>
-          </tr>
-        })}
-        {!history.length && <EmptyRow columns={8}>Belum ada tagihan.</EmptyRow>}
-      </Table>
-    </section>
-  </>
+function CustomerDetail({
+  data: { customer, licenses, payments, activity },
+}: {
+  data: CustomerDetailData;
+}) {
+  const initials = customer.company_name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+  const accounts = new Map(
+    licenses.map((license) => [license.license_key, license.account_name]),
+  );
+  const information = [
+    ["Nama PIC", customer.pic_name],
+    ["Email", customer.email],
+    ["Telepon", customer.phone],
+    ["Kota", customer.city],
+  ];
+
+  return (
+    <>
+      <header className={card + " overflow-hidden"}>
+        <div className="flex items-center gap-4 border-b border-slate-200 bg-slate-50 px-5 py-6 sm:px-7 sm:py-8">
+          <div
+            aria-hidden="true"
+            className="grid size-14 shrink-0 place-items-center rounded-xl bg-blue-700 text-lg font-semibold text-white sm:size-16"
+          >
+            {initials}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="wrap-anywhere text-2xl font-semibold tracking-tight sm:text-3xl">
+                {customer.company_name}
+              </h1>
+              <Badge
+                label={customerStatusLabels[customer.status] ?? customer.status}
+              />
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+              <span className="font-mono">{customer.customer_code}</span>
+              {customer.joined_at && (
+                <span>Pelanggan sejak {formatDate(customer.joined_at)}</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <dl
+          aria-label="Informasi pelanggan"
+          className="grid grid-cols-2 gap-x-4 gap-y-3 border-b border-slate-200 px-5 py-4 sm:grid-cols-4 sm:px-7"
+        >
+          {information.map(([label, value]) => (
+            <div key={label} className="min-w-0 space-y-1 text-sm">
+              <dt className="text-slate-500">{label}</dt>
+              <dd className="wrap-anywhere font-medium">{value || "?"}</dd>
+            </div>
+          ))}
+        </dl>
+        <dl className="grid divide-y divide-slate-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {[
+            [
+              "Total dibayar",
+              customer.total_paid_text || money(customer.total_paid),
+            ],
+            [
+              "Lisensi aktif",
+              customer.license_active + " dari " + customer.license_total,
+            ],
+            ["Tagihan", payments.length],
+          ].map(([label, value]) => (
+            <div
+              key={label}
+              className="flex min-w-0 items-baseline justify-between gap-3 px-5 py-3 sm:block sm:px-7 sm:py-4"
+            >
+              <dt className="shrink-0 text-sm text-slate-500">{label}</dt>
+              <dd className="wrap-anywhere text-right text-lg font-semibold tabular-nums sm:mt-1 sm:text-left">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <section id="lisensi" className="min-w-0 space-y-3">
+          <h2 className="font-semibold">Akun dalam Toko</h2>
+          <Table
+            data={licenses}
+            columns={licenseColumns}
+            getRowId={(row) => String(row.id)}
+            emptyMessage="Belum ada lisensi."
+          />
+        </section>
+        <section id="aktivitas" className={card + " space-y-3 p-4 sm:p-5"}>
+          <h2 className="font-semibold">Riwayat Aktivitas</h2>
+          {activity.length === 0 ? (
+            <p className="text-sm text-slate-500">Belum ada aktivitas.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {activity.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start gap-3 py-3 text-sm first:pt-0 last:pb-0"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700">
+                    <Activity className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-4 gap-y-1">
+                    <div className="min-w-0 wrap-anywhere">
+                      <p className="font-medium">{item.title}</p>
+                      {item.detail && (
+                        <p className="text-slate-600">{item.detail}</p>
+                      )}
+                      {item.actor_name && (
+                        <p className="text-xs text-slate-500">
+                          {item.actor_name}
+                        </p>
+                      )}
+                    </div>
+                    <time
+                      className="text-xs text-slate-500"
+                      dateTime={item.created_at.replace(" ", "T")}
+                    >
+                      {formatTimestamp(item.created_at)}
+                    </time>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      <section id="pembayaran" className="min-w-0 space-y-3">
+        <h2 className="font-semibold">Riwayat Tagihan</h2>
+        <Table
+          data={payments}
+          columns={paymentColumns(accounts)}
+          getRowId={(row) => String(row.id)}
+          emptyMessage="Belum ada tagihan."
+        />
+      </section>
+    </>
+  );
 }

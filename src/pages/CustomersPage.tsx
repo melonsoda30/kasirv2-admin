@@ -1,123 +1,195 @@
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { customerList, isActiveAccount } from "../customers";
-import { rupiah } from "../data";
-import { adminRouteIds, paths } from "../routes";
+﻿import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Badge, Table } from "../components/admin";
+import { CustomerFilters } from "../components/admin/CustomerFilters";
+import { Button } from "../components/ui/button";
+import { Skeleton } from "../components/ui/skeleton";
+import { customerStatusLabels } from "../customers";
+import { money, rupiah } from "../data";
+import { customersQuery, type Customer } from "../state/customer-api";
 import {
-  Badge,
-  EmptyRow,
-  PageHeading,
-  SearchInput,
-  Table,
-} from "../components/admin";
-import { useAdminOutlet } from "../state/admin-outlet";
-import {
-  FilterContent,
-  FilterField,
-  FilterTrigger,
-} from "../components/admin/Filter";
-import { useFilterDisclosure } from "../components/admin/use-filter-disclosure";
+  readCustomerFilters,
+  saveCustomerFilters,
+  type CustomerFilters as Filters,
+} from "../state/customer-filters";
 import { Eye } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+
+function licenseCountLabel(customer: Customer) {
+  return (
+    rupiah.format(customer.license_active) +
+    " lisensi aktif dari " +
+    rupiah.format(customer.license_total)
+  );
+}
+
+const columns: ColumnDef<Customer>[] = [
+  {
+    accessorKey: "customer_code",
+    header: "ID Pelanggan",
+    meta: { cellProps: () => ({ className: "font-mono text-xs" }) },
+  },
+  {
+    accessorKey: "company_name",
+    header: "Pelanggan",
+    cell: ({ row }) => (
+      <span className="font-medium">{row.original.company_name}</span>
+    ),
+  },
+  {
+    id: "email",
+    header: "Email",
+    accessorFn: (customer) => customer.email || "—",
+  },
+  {
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => (
+      <Badge label={customerStatusLabels[row.original.status]} />
+    ),
+  },
+  {
+    id: "licenses",
+    header: "Lisensi",
+    meta: {
+      cellProps: ({ row }) => ({ title: licenseCountLabel(row.original) }),
+    },
+    cell: ({ row: { original: customer } }) => (
+      <>
+        <span className="font-mono text-xs" aria-hidden="true">
+          {rupiah.format(customer.license_active)} /{" "}
+          {rupiah.format(customer.license_total)}
+        </span>
+        <span className="sr-only">{licenseCountLabel(customer)}</span>
+      </>
+    ),
+  },
+  {
+    id: "paid",
+    header: "Total Dibayar",
+    accessorFn: (customer) =>
+      customer.total_paid_text || money(customer.total_paid),
+    meta: {
+      headerClassName: "text-right",
+      cellProps: () => ({ className: "text-right tabular-nums" }),
+    },
+  },
+  {
+    id: "actions",
+    header: "",
+    meta: {
+      cellProps: () => ({ className: "text-right" }),
+    },
+    cell: ({ row }) => (
+      <Button variant="outline" size="sm" asChild>
+        <Link
+          to="/pelanggan/$id"
+          params={{ id: String(row.original.id) }}
+          aria-label="Detail pelanggan"
+        >
+          <Eye size={16} aria-hidden="true" />
+        </Link>
+      </Button>
+    ),
+  },
+];
 
 export default function CustomersPage() {
-  const {
-    data: { licenses },
-  } = useAdminOutlet();
-  const { q: search = "" } = useSearch({ from: adminRouteIds.customers });
-  const navigate = useNavigate({ from: paths.customers });
-  const disclosure = useFilterDisclosure();
-  const { id } = disclosure;
-  function setSearch(value: string) {
-    void navigate({
-      search: { q: value || undefined },
-      replace: true,
-      resetScroll: false,
-    });
+  const [filters, setFilters] = useState(readCustomerFilters);
+
+  useEffect(() => {
+    saveCustomerFilters(filters);
+  }, [filters]);
+
+  const setPage = useCallback((page: number) => {
+    setFilters((current) =>
+      current.page === page ? current : { ...current, page },
+    );
+  }, []);
+
+  function changeFilters(changes: Partial<Omit<Filters, "page">>) {
+    setFilters((current) => ({ ...current, ...changes, page: 1 }));
   }
-  const visible = customerList(licenses).filter((row) =>
-    [row.customer, row.customerId, row.email].some((value) =>
-      value.toLowerCase().includes(search.trim().toLowerCase()),
-    ),
-  );
-  const accountsByCustomer = new Map<
-    string,
-    { active: number; total: number }
-  >();
-  for (const license of licenses) {
-    if (license.status === "revoked") continue;
-    const counts = accountsByCustomer.get(license.customerId) ?? {
-      active: 0,
-      total: 0,
-    };
-    counts.total++;
-    if (isActiveAccount(license)) counts.active++;
-    accountsByCustomer.set(license.customerId, counts);
-  }
+
   return (
     <>
-      <PageHeading title="Pelanggan">
-        <FilterTrigger {...disclosure} />
-      </PageHeading>
-      <FilterContent
-        id={id}
-        open={disclosure.open}
-        pills={[
-          {
-            key: "q",
-            label: "Pencarian",
-            value: search.trim(),
-            onRemove: () => setSearch(""),
-          },
-        ]}
+      <CustomerFilters filters={filters} onChange={changeFilters} />
+      <CustomersTable filters={filters} onPageChange={setPage} />
+    </>
+  );
+}
+
+function CustomersTable({
+  filters,
+  onPageChange,
+}: {
+  filters: Filters;
+  onPageChange: (page: number) => void;
+}) {
+  const result = useQuery(customersQuery({ ...filters, q: filters.q.trim() }));
+  const { data, meta } = result.data ?? {};
+  const lastPage = meta
+    ? Math.max(1, Math.ceil(meta.total / meta.per_page))
+    : filters.page;
+  const outOfRange = filters.page > lastPage;
+
+  useEffect(() => {
+    if (outOfRange) onPageChange(lastPage);
+  }, [outOfRange, lastPage, onPageChange]);
+
+  if (result.isPending || outOfRange) {
+    return (
+      <div
+        role="status"
+        className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4"
       >
-        <FilterField id={id + "-query"} label="Cari pelanggan">
-          <SearchInput
-            id={id + "-query"}
-            placeholder="Nama atau ID"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </FilterField>
-      </FilterContent>
-      <Table
-        columns={["ID Pelanggan", "Pelanggan", "Email", "Status", "Akun", ""]}
-      >
-        {visible.map((row) => {
-          const { active, total } = accountsByCustomer.get(row.customerId) ?? {
-            active: 0,
-            total: 0,
-          };
-          const accountLabel =
-            rupiah.format(active) + " akun aktif dari " + rupiah.format(total);
-          return (
-            <tr key={row.customerId}>
-              <td className="mono">{row.customerId}</td>
-              <td>{row.customer}</td>
-              <td>{row.email}</td>
-              <td>
-                <Badge status={row.status} label={row.statusLabel} />
-              </td>
-              <td title={accountLabel}>
-                <span className="mono" aria-hidden="true">
-                  {rupiah.format(active)} / {rupiah.format(total)}
-                </span>
-                <span className="sr-only">{accountLabel}</span>
-              </td>
-              <td>
-                <Link
-                  className="icon-button"
-                  aria-label={"Lihat " + row.customer}
-                  to={paths.customerDetail}
-                  params={{ id: row.customerId }}
-                  state={{ fromCustomerList: true }}
-                >
-                  <Eye className="size-4" />
-                </Link>
-              </td>
-            </tr>
-          );
-        })}
-        {!visible.length && <EmptyRow columns={6} />}
-      </Table>
+        <span className="sr-only">Memuat daftar pelanggan</span>
+        {Array.from({ length: 5 }, (_, index) => (
+          <Skeleton key={index} className="h-9 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {result.isError && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"
+        >
+          <div>
+            <strong>Daftar pelanggan gagal dimuat.</strong>
+            <p className="text-slate-600">{result.error.message}</p>
+          </div>
+          <Button
+            variant="outline"
+            disabled={result.isFetching}
+            aria-label={
+              result.isFetching ? "Memuat ulang daftar pelanggan" : undefined
+            }
+            onClick={() => void result.refetch()}
+          >
+            Coba lagi
+          </Button>
+        </div>
+      )}
+      {data && meta && (
+        <Table
+          data={data}
+          columns={columns}
+          getRowId={(row) => String(row.id)}
+          emptyMessage="Data pelanggan tidak ditemukan."
+          pagination={{
+            pageIndex: filters.page - 1,
+            pageSize: meta.per_page,
+            rowCount: meta.total,
+            label: "Halaman pelanggan",
+            onPageChange,
+          }}
+        />
+      )}
     </>
   );
 }

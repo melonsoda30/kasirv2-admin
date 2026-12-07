@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { adminRequest } from './admin-api'
+import { defaultCustomerPageSize, listCustomers } from './customer-api'
 
 type DashboardKpi = {
   key: string
@@ -49,9 +50,7 @@ export const dashboardQuery = (months: number) => queryOptions({
 const licenseFormKey = ['admin', 'license-form'] as const
 export const licenseCustomersQuery = (search: string, page: number) => queryOptions({
   queryKey: [...licenseFormKey, 'customers', search, page],
-  queryFn: ({ signal }) => adminRequest<{ id: number; company_name: string }[]>('customer', 'list_customer', {
-    params: { status: 'active', q: search, page: String(page) }, signal,
-  }),
+  queryFn: ({ signal }) => listCustomers(search, 'active', page, defaultCustomerPageSize, signal),
   staleTime: 30_000,
 })
 

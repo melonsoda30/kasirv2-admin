@@ -12,14 +12,14 @@ export class AdminApiError extends Error {
   readonly status?: number
 }
 
-type ApiResponse<T> = {
+type ApiResponse<T, TMeta> = {
   status: string
   msg?: string
   data: T
-  meta?: { total_pages: number }
+  meta?: TMeta
 }
 
-export async function adminRequest<T>(
+export async function adminRequest<T, TMeta = { total_pages: number }>(
   endpoint: AdminPath,
   action: string,
   { params, body, signal }: {
@@ -27,7 +27,7 @@ export async function adminRequest<T>(
     body?: Record<string, string | number>
     signal?: AbortSignal
   } = {},
-): Promise<ApiResponse<T>> {
+): Promise<ApiResponse<T, TMeta>> {
   const url = base + endpoint + '.php?' + new URLSearchParams({ action, ...params })
   const sessionExpired = () => new AdminApiError('Sesi berakhir. Silakan masuk kembali.', 401)
   const sessionVersion = getSessionVersion()
@@ -70,7 +70,7 @@ export async function adminRequest<T>(
     }
   }
 
-  const payload = await response.json().catch(() => null) as ApiResponse<T> | null
+  const payload = await response.json().catch(() => null) as ApiResponse<T, TMeta> | null
   if (sessionVersion !== getSessionVersion()) throw new AdminApiError('Sesi telah berubah.')
   if (!response.ok || payload?.status !== 'success') {
     const message = response.status >= 500 ? 'Server sedang tidak tersedia. Coba lagi nanti.' :

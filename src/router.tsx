@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from '@tanstack/react-router'
 import NotFoundPage from './pages/NotFoundPage'
+import { LoginSkeleton, RouteSkeleton } from './components/RouteSkeleton'
 import { searchText, validateLicenseSearch } from './state/route-search'
 import { adminRouteId, paths } from './routes'
 import { getActiveAdmin } from './state/auth-session'
@@ -16,6 +17,7 @@ const login = createRoute({
     reason: search.reason === 'unavailable' || search.reason === 'expired' ? search.reason : undefined,
   }),
   component: lazyRouteComponent(() => import('./pages/LoginPage')),
+  pendingComponent: LoginSkeleton,
 })
 
 const admin = createRoute({
@@ -41,17 +43,42 @@ const licenses = createRoute({
 const customers = createRoute({
   getParentRoute: () => admin,
   path: paths.customers,
-  validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: searchText(search.q) }),
+  beforeLoad: ({ context, location }) => {
+    if (!context.admin) {
+      throw redirect({ to: paths.login, search: { redirect: location.href }, replace: true })
+    }
+  },
   component: lazyRouteComponent(() => import('./pages/CustomersPage')),
 })
-const customerDetail = createRoute({ getParentRoute: () => admin, path: paths.customerDetail, component: lazyRouteComponent(() => import('./pages/CustomerDetailPage')) })
-const products = createRoute({ getParentRoute: () => admin, path: paths.products, component: lazyRouteComponent(() => import('./pages/ProductsPage')) })
+const customerDetail = createRoute({
+  getParentRoute: () => admin,
+  path: paths.customerDetail,
+  beforeLoad: ({ context, location }) => {
+    if (!context.admin) {
+      throw redirect({ to: paths.login, search: { redirect: location.href }, replace: true })
+    }
+  },
+  component: lazyRouteComponent(() => import('./pages/CustomerDetailPage')),
+})
+const products = createRoute({
+  getParentRoute: () => admin,
+  path: paths.products,
+  beforeLoad: ({ context, location }) => {
+    if (!context.admin) {
+      throw redirect({ to: paths.login, search: { redirect: location.href }, replace: true })
+    }
+  },
+  component: lazyRouteComponent(() => import('./pages/ProductsPage')),
+})
 const devices = createRoute({ getParentRoute: () => admin, path: paths.devices, component: lazyRouteComponent(() => import('./pages/DevicesPage')) })
 const notFound = createRoute({ getParentRoute: () => admin, path: '$', component: NotFoundPage })
 
 export const router = createRouter({
   routeTree: root.addChildren([login, admin.addChildren([index, dashboard, licenses, customers, customerDetail, products, devices, notFound])]),
   trailingSlash: 'never',
+  defaultPendingComponent: RouteSkeleton,
+  defaultPendingMs: 250,
+  defaultPendingMinMs: 0,
 })
 
 declare module '@tanstack/react-router' {

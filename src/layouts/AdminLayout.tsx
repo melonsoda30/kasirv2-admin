@@ -1,3 +1,4 @@
+import { Check, X } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -6,15 +7,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { getRouteApi, Outlet, useLocation, useRouter } from "@tanstack/react-router";
 import { AppSidebar } from "../components/AppSidebar";
 import { Topbar, type TopbarPopover } from "../components/Topbar";
-import { Icon } from "../components/admin/Icon";
 import { ProfileDrawer } from "../components/admin/ProfileDrawer";
+import { Drawer } from "../components/admin/Drawer";
 import type { Panel } from "../components/admin/AdminDrawer";
 import { useSidebar } from "../components/ui/sidebar-context";
 import { SidebarProvider } from "../components/ui/sidebar";
+import { Skeleton } from "../components/ui/skeleton";
 import { adminRouteIds, paths } from "../routes";
 import { AdminOutletContext, type AdminOutlet } from "../state/admin-outlet";
 import { endSession, type AdminIdentity } from "../state/auth-session";
@@ -56,7 +58,10 @@ function AdminWorkspace() {
   const location = useLocation();
   const router = useRouter();
   const { admin } = adminRoute.useRouteContext();
-  const queryClient = useQueryClient();
+  const { mutate: logout } = useMutation({
+    mutationFn: endSession,
+    networkMode: "always",
+  });
   const { setOpenMobile } = useSidebar();
   const entryKey = location.state.__TSR_key ?? location.href;
   const panel = location.state.panel;
@@ -122,8 +127,7 @@ function AdminWorkspace() {
   function signOut() {
     setOpenMobile(false);
     setPopover(null);
-    void endSession();
-    queryClient.clear();
+    logout();
     void router.navigate({ to: paths.login, replace: true });
   }
 
@@ -136,7 +140,7 @@ function AdminWorkspace() {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">
+      <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2" href="#main-content">
         Ke konten utama
       </a>
       <AppSidebar
@@ -148,14 +152,14 @@ function AdminWorkspace() {
         onNotifications={showNotifications}
         onSignOut={signOut}
       />
-      <div className="workspace">
+      <div className="min-w-0 flex-1">
         <Topbar
           licenses={data.licenses}
           unread={unread}
           popover={popover}
           onPopoverChange={setPopover}
         />
-        <main className="content" ref={main} id="main-content" tabIndex={-1}>
+        <main className="mx-auto w-full p-6 focus:outline-none focus:shadow-none max-md:px-3.5 max-md:pt-4" ref={main} id="main-content" tabIndex={-1}>
           <AdminOutletContext.Provider value={outlet}>
             <Outlet />
           </AdminOutletContext.Provider>
@@ -165,7 +169,16 @@ function AdminWorkspace() {
         <ProfileDrawer admin={admin ?? demoAdmin} close={closePanel} />
       )}
       {panel && panel.type !== "profile" && (
-        <Suspense fallback={null}>
+        <Suspense fallback={
+          <Drawer title={<><span className="sr-only">Memuat panel</span><Skeleton className="h-6 w-36" /></>} close={closePanel}>
+            <div className="grid gap-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          </Drawer>
+        }>
           <AdminDrawer
             key={entryKey}
             panel={panel}
@@ -182,15 +195,15 @@ function AdminWorkspace() {
         </Suspense>
       )}
       {toast && (
-        <div className="toast" role="status">
-          <Icon name="check" />
+        <div className="fixed top-20 right-5 z-[8] flex max-w-[calc(100%-40px)] items-center gap-2.5 rounded-[10px] border border-slate-200 bg-white px-3 py-2.5 shadow-lg [&>svg]:text-emerald-600" role="status">
+          <Check size={18} strokeWidth={1.8} aria-hidden="true" />
           {toast}
           <button
-            className="plain-icon"
+            className="inline-grid size-7 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             aria-label="Tutup pemberitahuan"
             onClick={() => setToast("")}
           >
-            <Icon name="close" size={16} />
+            <X size={16} strokeWidth={1.8} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -200,7 +213,7 @@ function AdminWorkspace() {
 
 export default function AdminLayout() {
   return (
-    <SidebarProvider className="app-shell">
+    <SidebarProvider>
       <AdminWorkspace />
     </SidebarProvider>
   );

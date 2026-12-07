@@ -1,10 +1,14 @@
+import { Button } from "../components/ui/button";
+import { Download, EllipsisVertical, Plus } from 'lucide-react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { dateLabel, exportCsv, money, rupiah } from '../data'
+import type { ColumnDef } from '@tanstack/react-table'
+import { dateLabel, exportCsv, money, rupiah, type License } from '../data'
 import { licenseBucket, matchesLicense, statusFilters } from '../licenses'
 import { useAdminOutlet } from '../state/admin-outlet'
 import { adminRouteIds, paths } from '../routes'
 import type { LicenseSearch } from '../state/route-search'
-import { Account, Badge, EmptyRow, Icon, LicenseDate, PageHeading, Quota, SearchInput, Select, Table } from '../components/admin'
+import { Account, Badge, LicenseDate, PageHeading, SearchInput, Table } from '../components/admin'
+import { Combobox } from '../components/ui/combobox'
 import { FilterContent, FilterField, FilterTrigger } from '../components/admin/Filter'
 import { useFilterDisclosure } from '../components/admin/use-filter-disclosure'
 
@@ -29,6 +33,25 @@ export default function LicensesPage() {
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const current = Math.min(page, pages)
   const start = (current - 1) * pageSize
+  const columns: ColumnDef<License>[] = [
+    { id: 'account', header: 'Akun', cell: ({ row: { original: license } }) =>
+      <Link className="group/account border-0 bg-transparent p-0 text-left" to={paths.customerDetail} params={{ id: license.customerId }}><Account license={license} /></Link> },
+    { id: 'key', header: 'Kode Lisensi', cell: ({ row: { original: license } }) =>
+      <button className="cursor-pointer text-left font-semibold text-blue-600 hover:text-blue-700 hover:underline font-mono text-xs" onClick={() => openLicense(license.key)}>{license.key}</button> },
+    { id: 'plan', header: 'Paket', accessorFn: (license) => plans.find((plan) => plan.id === license.planId)?.name || '—' },
+    { id: 'quota', header: 'Device', cell: ({ row: { original: license } }) =>
+      <span className="whitespace-nowrap tabular-nums">{license.used} / {license.limit}</span> },
+    { id: 'expires', header: 'Berlaku Sampai', cell: ({ row }) => <LicenseDate license={row.original} /> },
+    { id: 'value', header: 'Nilai', accessorFn: (license) => money(license.value),
+      meta: {
+        headerClassName: "text-right",
+        cellProps: () => ({ className: "text-right font-mono tabular-nums" }),
+      } },
+    { id: 'status', header: 'Status', cell: ({ row: { original: license } }) =>
+      <Badge status={license.status} label={license.statusLabel} /> },
+    { id: 'actions', header: () => <span className="sr-only">Aksi</span>, cell: ({ row: { original: license } }) =>
+      <Button variant="ghost" size="icon" aria-label={'Detail ' + license.key} onClick={() => openLicense(license.key)}><EllipsisVertical size={16} strokeWidth={1.8} aria-hidden="true" /></Button> },
+  ]
 
   function updateSearch(changes: LicenseSearch, replace = false) {
     if (Object.keys(changes).some((key) => search[key as keyof LicenseSearch] !== changes[key as keyof LicenseSearch])) {
@@ -49,8 +72,8 @@ export default function LicensesPage() {
   return <>
     <PageHeading title="Lisensi" subtitle="Kelola seluruh lisensi yang pernah diterbitkan ke pelanggan">
       <FilterTrigger {...disclosure} />
-      <button className="button secondary-button" onClick={download}><Icon name="download" />Export CSV</button>
-      <button className="button primary" onClick={issue}><Icon name="plus" />Terbitkan Lisensi</button>
+      <Button variant="outline" onClick={download}><Download size={18} strokeWidth={1.8} aria-hidden="true" />Export CSV</Button>
+      <Button onClick={issue}><Plus size={18} strokeWidth={1.8} aria-hidden="true" />Terbitkan Lisensi</Button>
     </PageHeading>
     <FilterContent id={id} open={disclosure.open} pills={[
       { key: 'q', label: 'Pencarian', value: filters.query.trim(), onRemove: () => updateSearch({ q: undefined, page: undefined }) },
@@ -63,40 +86,28 @@ export default function LicensesPage() {
           onChange={(event) => updateSearch({ q: event.target.value || undefined, page: undefined }, true)} />
       </FilterField>
       <FilterField id={id + '-plan'} label="Paket">
-        <Select id={id + '-plan'} value={filters.plan} onChange={(event) => updateSearch({ plan: event.target.value || undefined, page: undefined })}>
-          <option value="">Semua paket</option>{plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
-        </Select>
+        <Combobox id={id + '-plan'} value={filters.plan}
+          options={[{ value: '', label: 'Semua paket' }, ...plans.map((plan) => ({ value: plan.id, label: plan.name }))]}
+          onValueChange={(value) => updateSearch({ plan: value || undefined, page: undefined })} />
       </FilterField>
       <FilterField id={id + '-status'} label="Status">
-        <Select id={id + '-status'} value={status} onChange={(event) => {
-          const status = statusFilters.find(([key]) => key !== 'all' && key === event.target.value)?.[0]
-          updateSearch({ status: status === 'all' ? undefined : status, page: undefined })
-        }}>
-          {statusFilters.map(([key, label]) => <option key={key} value={key}>
-            {key === 'all' ? 'Semua status' : label} ({rupiah.format(key === 'all' ? licenses.length : licenses.filter((row) => licenseBucket(row) === key).length)})
-          </option>)}
-        </Select>
+        <Combobox id={id + '-status'} value={status}
+          options={statusFilters.map(([key, label]) => {
+            const count = key === 'all' ? licenses.length : licenses.filter((row) => licenseBucket(row) === key).length
+            return { value: key, label: (key === 'all' ? 'Semua status' : label) + ' (' + rupiah.format(count) + ')' }
+          })}
+          onValueChange={(value) => {
+            const selected = statusFilters.find(([key]) => key === value)?.[0]
+            updateSearch({ status: selected === 'all' ? undefined : selected, page: undefined })
+          }} />
       </FilterField>
       <FilterField id={id + '-date'} label="Berlaku sampai">
-        <input id={id + '-date'} className="filter-date" type="date" value={filters.date}
+        <input id={id + '-date'} className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-2 py-[5px] text-sm text-slate-600" type="date" value={filters.date}
           onChange={(event) => updateSearch({ date: event.target.value || undefined, page: undefined })} />
       </FilterField>
     </FilterContent>
-    <Table columns={['Akun', 'Kode Lisensi', 'Paket', 'Device', 'Berlaku Sampai', 'Nilai', 'Status', '']}
-      footer={<><span>{filtered.length ? 'Menampilkan ' + (start + 1) + '–' + Math.min(start + pageSize, filtered.length) + ' dari ' + rupiah.format(filtered.length) + ' lisensi' : '0 lisensi'}</span>
-        <nav className="pagination" aria-label="Halaman lisensi">
-          <button className="icon-button" aria-label="Halaman sebelumnya" disabled={current === 1} onClick={() => setPage(current - 1)}><Icon name="left" size={14} /></button>
-          {Array.from({ length: pages }, (_, index) => index + 1).map((index) => <button key={index} className={'icon-button ' + (current === index ? 'primary' : '')} aria-current={current === index ? 'page' : undefined} onClick={() => setPage(index)}>{index}</button>)}
-          <button className="icon-button" aria-label="Halaman berikutnya" disabled={current === pages} onClick={() => setPage(current + 1)}><Icon name="right" size={14} /></button>
-        </nav></>}>
-      {filtered.slice(start, start + pageSize).map((row) => <tr key={row.key}>
-        <td><Link className="account-button" to={paths.customerDetail} params={{ id: row.customerId }}><Account license={row} /></Link></td>
-        <td><button className="text-button mono" onClick={() => openLicense(row.key)}>{row.key}</button></td>
-        <td>{plans.find((plan) => plan.id === row.planId)?.name || '—'}</td><td><Quota used={row.used} limit={row.limit} /></td><td><LicenseDate license={row} /></td>
-        <td className={'numeric ' + (row.status === 'pending' ? 'secondary' : 'strong')}>{money(row.value)}</td><td><Badge status={row.status} label={row.statusLabel} /></td>
-        <td><button className="icon-button" aria-label={'Detail ' + row.key} onClick={() => openLicense(row.key)}><Icon name="more" size={16} /></button></td>
-      </tr>)}
-      {filtered.length === 0 && <EmptyRow columns={8} />}
-    </Table>
+    <Table data={filtered} columns={columns} getRowId={(license) => license.key}
+      pagination={{ pageIndex: current - 1, pageSize, label: 'Halaman lisensi', onPageChange: setPage }}
+      footer={<span>{filtered.length ? 'Menampilkan ' + (start + 1) + '–' + Math.min(start + pageSize, filtered.length) + ' dari ' + rupiah.format(filtered.length) + ' lisensi' : '0 lisensi'}</span>} />
   </>
 }

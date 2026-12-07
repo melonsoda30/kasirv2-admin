@@ -1,8 +1,11 @@
+import { Button } from "../ui/button";
+import { Copy } from 'lucide-react'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import type { DemoData } from '../../state/demo-data'
 import { customerList } from '../../customers'
 import { dateLabel, getPlanType, money, statuses, type Invoice, type License, type Plan } from '../../data'
-import { Badge, Drawer, Icon, LicenseDate, Quota, Select } from './index'
+import { Badge, Drawer, LicenseDate } from './index'
+import { Combobox } from '../ui/combobox'
 
 export type Panel = {
   type: 'issue' | 'license' | 'plan' | 'renew' | 'change' | 'suspend' | 'invoice' | 'payment' | 'reset' | 'blacklist'
@@ -39,6 +42,7 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
   const existingPlan = data.plans.find((plan) => plan.id === panel.key)
   const customer = customerList(data.licenses).find((owner) => owner.customerId === panel.customerId)
   const enabled = data.plans.filter((plan) => plan.enabled)
+  const planOptions = enabled.map((plan) => ({ value: plan.id, label: plan.name + ' · ' + money(plan.price) }))
 
   function finish(update: (previous: DemoData) => DemoData, message: string) {
     setData(update)
@@ -64,11 +68,22 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
     finish((previous) => ({ ...previous, licenses: [...previous.licenses, license], invoices: [invoice, ...previous.invoices] }), 'Lisensi dan tagihan demo diterbitkan.')
   } : undefined}>
     {enabled.length ? <>
-      <label>Pelanggan<Select name="customer" defaultValue={customer?.customerId || ''} disabled={!!customer}><option value="">Pelanggan baru</option>{customerList(data.licenses).filter((item) => item.status !== 'suspended').map((item) => <option key={item.customerId} value={item.customerId}>{item.customer}</option>)}</Select></label>
+      <div className="grid gap-1">
+        <label htmlFor="demo-customer">Pelanggan</label>
+        <Combobox id="demo-customer" name="customer" defaultValue={customer?.customerId ?? ''} disabled={!!customer}
+          options={customer ? [{ value: customer.customerId, label: customer.customer }] : [
+            { value: '', label: 'Pelanggan baru' },
+            ...customerList(data.licenses).filter((item) => item.status !== 'suspended')
+              .map((item) => ({ value: item.customerId, label: item.customer })),
+          ]} />
+      </div>
       <label>Nama akun<input name="account" required maxLength={100} /></label>
       <label>Email akun<input name="email" type="email" required /></label>
-      <label>Paket<Select name="plan" required>{enabled.map((plan) => <option key={plan.id} value={plan.id}>{plan.name} · {money(plan.price)}</option>)}</Select></label>
-      <p className="secondary">Lisensi baru berstatus Menunggu Pembayaran hingga tagihan lunas.</p>
+      <div className="grid gap-1">
+        <label htmlFor="demo-plan">Paket</label>
+        <Combobox id="demo-plan" name="plan" required options={planOptions} />
+      </div>
+      <p className="text-slate-600">Lisensi baru berstatus Menunggu Pembayaran hingga tagihan lunas.</p>
     </> : <p>Aktifkan paket sebelum menerbitkan lisensi.</p>}
   </Drawer>
 
@@ -92,15 +107,19 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
     }}>
       <label>Nama paket<input name="name" required defaultValue={existingPlan?.name} /></label>
       <label>Jenis paket<input name="planType" maxLength={48} placeholder="Contoh: Starter" defaultValue={existingPlan ? getPlanType(existingPlan) : undefined} /></label>
-      <label>Kode paket<input name="code" required pattern="[A-Za-z0-9\-]+" readOnly={lockCode} defaultValue={existingPlan?.code} />{lockCode && <small className="muted">Kode terkunci karena paket sudah memiliki lisensi.</small>}</label>
-      <div className="field-grid"><label>Durasi (bulan)<input name="months" type="number" min="1" max="120" required defaultValue={existingPlan?.months || 1} /></label>
+      <label>Kode paket<input name="code" required pattern="[A-Za-z0-9\-]+" readOnly={lockCode} defaultValue={existingPlan?.code} />{lockCode && <small className="text-sm text-slate-500">Kode terkunci karena paket sudah memiliki lisensi.</small>}</label>
+      <div className="grid grid-cols-2 gap-3"><label>Durasi (bulan)<input name="months" type="number" min="1" max="120" required defaultValue={existingPlan?.months || 1} /></label>
       <label>Harga total (Rp)<input name="price" type="number" min="0" step="1" required defaultValue={existingPlan?.price} /></label></div>
-      <div className="field-grid"><label>Batas perangkat<input name="devices" type="number" min="1" required defaultValue={existingPlan?.devices || 1} /></label>
+      <div className="grid grid-cols-2 gap-3"><label>Batas perangkat<input name="devices" type="number" min="1" required defaultValue={existingPlan?.devices || 1} /></label>
       <label>Batas user<input name="users" type="number" min="1" required defaultValue={existingPlan?.users || 1} /></label></div>
       <label>Fitur<textarea name="features" rows={5} placeholder="Satu fitur per baris" defaultValue={existingPlan?.features.join('\n')} /></label>
       <label>Badge<input name="badge" defaultValue={existingPlan?.badge} /></label>
-      <div className="field-grid"><label>Urutan<input name="order" type="number" min="1" required defaultValue={existingPlan?.order || Math.max(0, ...data.plans.map((plan) => plan.order)) + 1} /></label>
-      <label>Status<Select name="enabled" defaultValue={existingPlan?.enabled === false ? 'no' : 'yes'}><option value="yes">Aktif</option><option value="no">Nonaktif</option></Select></label></div>
+      <div className="grid grid-cols-2 gap-3"><label>Urutan<input name="order" type="number" min="1" required defaultValue={existingPlan?.order || Math.max(0, ...data.plans.map((plan) => plan.order)) + 1} /></label>
+      <div className="grid gap-1">
+        <label htmlFor="edit-plan-status">Status</label>
+        <Combobox id="edit-plan-status" name="enabled" required defaultValue={existingPlan?.enabled === false ? 'no' : 'yes'}
+          options={[{ value: 'yes', label: 'Aktif' }, { value: 'no', label: 'Nonaktif' }]} />
+      </div></div>
     </Drawer>
   }
 
@@ -108,16 +127,16 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
     const plan = data.plans.find((item) => item.id === row.planId)
     const history = data.invoices.filter((invoice) => invoice.key === row.key)
     return <Drawer title="Detail Lisensi" close={close}>
-      <div className="detail-code"><strong className="mono">{row.key}</strong><button type="button" className="icon-button" aria-label="Salin kode lisensi" onClick={() => copy(row.key)}><Icon name="copy" /></button></div>
+      <div className="flex items-center gap-2.5 [&_strong]:text-base"><strong className="font-mono text-xs">{row.key}</strong><Button type="button" variant="ghost" size="icon" aria-label="Salin kode lisensi" onClick={() => copy(row.key)}><Copy size={18} strokeWidth={1.8} aria-hidden="true" /></Button></div>
       <div><Badge status={row.status} label={row.statusLabel} /></div>
-      <dl className="detail-list">
+      <dl className="grid gap-2.5 [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-2 [&_dt]:text-slate-500 [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-right [&_dd]:font-semibold">
         <div><dt>Akun</dt><dd>{row.account} · {row.role}</dd></div>
-        <div><dt>Pelanggan</dt><dd><button type="button" className="text-button" onClick={() => openCustomer(row.customerId)}>{row.customer}</button></dd></div>
-        <div><dt>Paket</dt><dd>{plan?.name || '—'}</dd></div><div><dt>Perangkat</dt><dd><Quota used={row.used} limit={row.limit} bar /></dd></div>
+        <div><dt>Pelanggan</dt><dd><button type="button" className="cursor-pointer text-left font-semibold text-blue-600 hover:text-blue-700 hover:underline" onClick={() => openCustomer(row.customerId)}>{row.customer}</button></dd></div>
+        <div><dt>Paket</dt><dd>{plan?.name || '—'}</dd></div><div><dt>Perangkat</dt><dd><span className="whitespace-nowrap tabular-nums">{row.used} / {row.limit}</span></dd></div>
         <div><dt>Berlaku sampai</dt><dd><LicenseDate license={row} /></dd></div>
       </dl>
-      <h2>Riwayat Tagihan</h2>
-      {history.length ? <ul className="invoice-list">{history.map((invoice) => <li key={invoice.id}><button type="button" className="text-button mono" onClick={() => show({ type: 'payment', key: invoice.id })}>{invoice.id}</button><span>{invoice.period} · {money(invoice.amount)}</span><Badge status={invoice.paid ? 'active' : 'pending'} label={invoice.paid ? 'Lunas' : statuses.pending} /></li>)}</ul> : <p className="muted">Belum ada tagihan.</p>}
+      <h2 className="text-base font-semibold">Riwayat Tagihan</h2>
+      {history.length ? <ul className="grid list-none gap-2 p-0 [&_li]:grid [&_li]:gap-1 [&_li]:rounded-lg [&_li]:border [&_li]:border-slate-200 [&_li]:p-2.5">{history.map((invoice) => <li key={invoice.id}><button type="button" className="cursor-pointer text-left font-semibold text-blue-600 hover:text-blue-700 hover:underline font-mono text-xs" onClick={() => show({ type: 'payment', key: invoice.id })}>{invoice.id}</button><span>{invoice.period} · {money(invoice.amount)}</span><Badge status={invoice.paid ? 'active' : 'pending'} label={invoice.paid ? 'Lunas' : statuses.pending} /></li>)}</ul> : <p className="text-sm text-slate-500">Belum ada tagihan.</p>}
     </Drawer>
   }
 
@@ -125,14 +144,14 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
     const invoice = data.invoices.find((item) => item.id === panel.key)
     if (!invoice) return null
     return <Drawer title="Detail Tagihan" close={close}>
-      <strong className="mono">{invoice.id}</strong>
+      <strong className="font-mono text-xs">{invoice.id}</strong>
       <div><Badge status={invoice.paid ? 'active' : 'pending'} label={invoice.paid ? 'Lunas' : statuses.pending} /></div>
-      <dl className="detail-list"><div><dt>Lisensi</dt><dd className="mono">{invoice.key}</dd></div><div><dt>Periode</dt><dd>{invoice.period}</dd></div><div><dt>Nominal</dt><dd>{money(invoice.amount)}</dd></div><div><dt>Metode</dt><dd>{invoice.method}</dd></div>{invoice.paid && <div><dt>Tanggal bayar</dt><dd>{invoice.paid}</dd></div>}</dl>
-      {!invoice.paid && <p className="secondary">Tagihan contoh ini belum memiliki tautan pembayaran.</p>}
+      <dl className="grid gap-2.5 [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-2 [&_dt]:text-slate-500 [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-right [&_dd]:font-semibold"><div><dt>Lisensi</dt><dd className="font-mono text-xs">{invoice.key}</dd></div><div><dt>Periode</dt><dd>{invoice.period}</dd></div><div><dt>Nominal</dt><dd>{money(invoice.amount)}</dd></div><div><dt>Metode</dt><dd>{invoice.method}</dd></div>{invoice.paid && <div><dt>Tanggal bayar</dt><dd>{invoice.paid}</dd></div>}</dl>
+      {!invoice.paid && <p className="text-slate-600">Tagihan contoh ini belum memiliki tautan pembayaran.</p>}
     </Drawer>
   }
 
-  if (panel.type === 'suspend' && customer) return <Drawer title="Nonaktifkan Pelanggan" close={close} action="Nonaktifkan" danger submit={() => {
+  if (panel.type === 'suspend' && customer) return <Drawer title="Nonaktifkan Pelanggan" close={close} action="Nonaktifkan" submit={() => {
     finish((previous) => ({ ...previous, licenses: previous.licenses.map((license) => license.customerId === customer.customerId && license.status !== 'revoked' ? { ...license, status: 'suspended', statusLabel: statuses.suspended } : license) }), 'Pelanggan dinonaktifkan.')
   }}>
     <p>Nonaktifkan <strong>{customer.customer}</strong> beserta semua lisensinya dalam pratinjau?</p>
@@ -161,8 +180,13 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
       if (plan.devices < row.used) { setError('Kuota paket lebih kecil dari pemakaian perangkat saat ini.'); return }
       finish((previous) => ({ ...previous, licenses: previous.licenses.map((item) => item.key === row.key ? { ...item, planId: plan.id, value: plan.price, limit: plan.devices } : item) }), 'Paket lisensi diubah.')
     } : undefined}>
-      <p><strong>{row.account}</strong> · <span className="mono">{row.key}</span></p>
-      {type === 'change' && (canSubmit ? <label>Paket baru<Select name="plan" required>{enabled.filter((item) => item.id !== row.planId).map((item) => <option key={item.id} value={item.id}>{item.name} · {money(item.price)}</option>)}</Select></label> : <p>Belum ada paket lain yang aktif.</p>)}
+      <p><strong>{row.account}</strong> · <span className="font-mono text-xs">{row.key}</span></p>
+      {type === 'change' && (canSubmit ? (
+        <div className="grid gap-1">
+          <label htmlFor="change-plan">Paket baru</label>
+          <Combobox id="change-plan" name="plan" required options={planOptions.filter((option) => option.value !== row.planId)} />
+        </div>
+      ) : <p>Belum ada paket lain yang aktif.</p>)}
       {type === 'invoice' && <p>{hasPending ? 'Akun ini sudah memiliki tagihan yang menunggu pembayaran.' : 'Nominal tagihan: ' + money(row.value)}</p>}
       {type === 'renew' && <p>{canRenew && currentPlan ? 'Berlaku sampai ' + dateLabel(addMonths(row.expires, currentPlan.months)) : 'Perpanjangan belum tersedia untuk status lisensi ini.'}</p>}
     </Drawer>
@@ -173,7 +197,7 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
     const bulk = panel.deviceId === undefined
     const blacklist = panel.type === 'blacklist'
     if (!bulk && !device) return null
-    return <Drawer title={blacklist ? 'Blacklist Perangkat' : bulk ? 'Reset Semua Perangkat' : 'Reset Perangkat'} close={close} danger action={blacklist ? 'Blacklist' : 'Reset'} submit={() => {
+    return <Drawer title={blacklist ? 'Blacklist Perangkat' : bulk ? 'Reset Semua Perangkat' : 'Reset Perangkat'} close={close} action={blacklist ? 'Blacklist' : 'Reset'} submit={() => {
       finish((previous) => ({
         ...previous,
         devices: previous.devices.map((item) => (bulk && item.state === 'active') || item.id === device?.id ? { ...item, state: blacklist ? 'blacklist' : 'revoked' } : item),
@@ -181,7 +205,7 @@ export function AdminDrawer({ panel, data, setData, close, notify, copy, openCus
       }), blacklist ? 'Perangkat demo diblokir.' : 'Perangkat demo direset.')
     }}>
       <p>{bulk ? 'Cabut seluruh aktivasi perangkat dan kosongkan kuota terpakai dalam pratinjau?' : (blacklist ? 'Blokir ' : 'Cabut aktivasi ') + device?.os + ' pada lisensi ' + device?.key + '?'}</p>
-      {blacklist && <p className="secondary">Aksi owner. Perangkat yang diblokir tidak dapat mengaktifkan lisensi kembali.</p>}
+      {blacklist && <p className="text-slate-600">Aksi owner. Perangkat yang diblokir tidak dapat mengaktifkan lisensi kembali.</p>}
     </Drawer>
   }
 

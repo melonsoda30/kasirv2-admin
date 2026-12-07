@@ -1,6 +1,10 @@
+import { Button } from "../components/ui/button";
+import { Ban, Download, RefreshCw, Shield } from 'lucide-react'
 import { useState } from 'react'
+import type { ColumnDef } from '@tanstack/react-table'
 import { exportCsv, rupiah, statuses, type Device, type License } from '../data'
-import { Badge, EmptyRow, Icon, PageHeading, Quota, SearchInput, Select, Table } from '../components/admin'
+import { Badge, PageHeading, SearchInput, Table } from '../components/admin'
+import { Combobox } from '../components/ui/combobox'
 import { useAdminOutlet } from '../state/admin-outlet'
 import { FilterContent, FilterField, FilterTrigger } from '../components/admin/Filter'
 import { useFilterDisclosure } from '../components/admin/use-filter-disclosure'
@@ -38,22 +42,38 @@ export default function DevicesPage() {
   const statusOf = ({ device, license }: (typeof rows)[number]) => device.state === 'active'
     ? { status: license.status, label: license.statusLabel }
     : { status: 'revoked' as const, label: device.state === 'blacklist' ? 'Diblokir' : statuses.revoked }
+  const columns: ColumnDef<(typeof rows)[number]>[] = [
+    { id: 'key', header: 'Kode Lisensi', cell: ({ row: { original: { device } } }) =>
+      <button className="cursor-pointer text-left font-semibold text-blue-600 hover:text-blue-700 hover:underline font-mono text-xs" onClick={() => openLicense(device.key)}>{device.key}</button> },
+    { id: 'quota', header: 'Perangkat', cell: ({ row: { original: { license } } }) =>
+      <span className="whitespace-nowrap tabular-nums">{license.used} / {license.limit}</span> },
+    { accessorKey: 'device.os', header: 'Sistem Operasi' },
+    { accessorKey: 'device.browser', header: 'Browser' },
+    { id: 'region', header: 'IP / Region', accessorFn: ({ device }) => device.ip + ' · ' + device.region },
+    { accessorKey: 'device.last', header: 'Terakhir Aktif' },
+    { id: 'status', header: 'Status', cell: ({ row }) => <Badge {...statusOf(row.original)} /> },
+    { id: 'actions', header: () => <span className="sr-only">Aksi</span>, cell: ({ row: { original: { device } } }) =>
+      <div className="flex items-center gap-1.5">
+        {device.state === 'active' && <Button variant="ghost" size="icon" aria-label={'Reset ' + device.os} title="Reset perangkat" onClick={() => deviceAction('reset', device.id)}><RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" /></Button>}
+        {device.state !== 'blacklist' && <Button variant="ghost" size="icon" aria-label={'Blacklist ' + device.os} title="Blacklist perangkat (owner)" onClick={() => deviceAction('blacklist', device.id)}><Ban size={16} strokeWidth={1.8} aria-hidden="true" /></Button>}
+      </div> },
+  ]
 
   return <>
     <PageHeading title="Aktivasi & Perangkat" subtitle="Pantau perangkat yang memakai lisensi dan tangani penyalahgunaan">
       <FilterTrigger {...disclosure} />
-      <button className="button secondary-button" onClick={() => exportCsv('aktivasi-licensehub', [
+      <Button variant="outline" onClick={() => exportCsv('aktivasi-licensehub', [
         ['Kode Lisensi', 'OS', 'Browser', 'IP', 'Region', 'Terakhir Aktif', 'Status'],
         ...filtered.map((row) => [row.device.key, row.device.os, row.device.browser, row.device.ip, row.device.region, row.device.last, statusOf(row).label]),
-      ])}><Icon name="download" />Export</button>
-      <button className="button" disabled={!used} onClick={() => deviceAction('reset')}><Icon name="refresh" />Reset Semua</button>
+      ])}><Download size={18} strokeWidth={1.8} aria-hidden="true" />Export</Button>
+      <Button variant="outline" disabled={!used} onClick={() => deviceAction('reset')}><RefreshCw size={18} strokeWidth={1.8} aria-hidden="true" />Reset Semua</Button>
     </PageHeading>
-    <div className="stats-grid device-stats">{[
+    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">{[
       ['Total perangkat aktif', rupiah.format(used), 'Kuota dari semua lisensi'],
       ['Kuota terpakai', (limit ? Math.round(used / limit * 100) : 0) + '%', rupiah.format(used) + ' dari ' + rupiah.format(limit) + ' slot'],
       ['Melebihi batas', over, over ? 'Perlu tindakan' : 'Dalam batas kuota'],
       ['Diblokir', blocked, 'Blacklist aktif'],
-    ].map(([label, value, detail]) => <section key={label} className="card"><div className="muted">{label}</div><strong>{value}</strong><div className="muted">{detail}</div></section>)}</div>
+    ].map(([label, value, detail]) => <section key={label} className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm p-5"><div className="text-sm text-slate-500">{label}</div><strong className="block text-xl font-semibold">{value}</strong><div className="text-sm text-slate-500">{detail}</div></section>)}</div>
     <FilterContent id={id} open={disclosure.open} pills={[
       { key: 'q', label: 'Pencarian', value: filters.query.trim(), onRemove: () => updateFilter('query', '') },
       { key: 'platform', label: 'Platform', value: filters.platform, onRemove: () => updateFilter('platform', '') },
@@ -65,38 +85,26 @@ export default function DevicesPage() {
           onChange={(event) => updateFilter('query', event.target.value)} />
       </FilterField>
       <FilterField id={id + '-platform'} label="Platform">
-        <Select id={id + '-platform'} value={filters.platform} onChange={(event) => updateFilter('platform', event.target.value)}>
-          <option value="">Semua platform</option>{platforms.map((item) => <option key={item}>{item}</option>)}
-        </Select>
+        <Combobox id={id + '-platform'} value={filters.platform}
+          options={[{ value: '', label: 'Semua platform' }, ...platforms.map((item) => ({ value: item, label: item }))]}
+          onValueChange={(value) => updateFilter('platform', value)} />
       </FilterField>
       <FilterField id={id + '-region'} label="Region">
-        <Select id={id + '-region'} value={filters.region} onChange={(event) => updateFilter('region', event.target.value)}>
-          <option value="">Semua region</option>{regions.map((item) => <option key={item}>{item}</option>)}
-        </Select>
+        <Combobox id={id + '-region'} value={filters.region}
+          options={[{ value: '', label: 'Semua region' }, ...regions.map((item) => ({ value: item, label: item }))]}
+          onValueChange={(value) => updateFilter('region', value)} />
       </FilterField>
       <FilterField id={id + '-status'} label="Status">
-        <Select id={id + '-status'} value={status} onChange={(event) => {
-          setStatus(deviceFilters.find(([key]) => key === event.target.value)?.[0] ?? 'all')
-        }}>
-          {deviceFilters.map(([key, label]) => <option key={key} value={key}>
-            {label} ({rows.filter(({ device, license }) => matchesStatus(device, license, key)).length})
-          </option>)}
-        </Select>
+        <Combobox id={id + '-status'} value={status}
+          options={deviceFilters.map(([key, label]) => ({
+            value: key,
+            label: label + ' (' + rows.filter(({ device, license }) => matchesStatus(device, license, key)).length + ')',
+          }))}
+          onValueChange={(value) => setStatus(deviceFilters.find(([key]) => key === value)?.[0] ?? 'all')} />
       </FilterField>
     </FilterContent>
-    <Table columns={['Kode Lisensi', 'Perangkat', 'Sistem Operasi', 'Browser', 'IP / Region', 'Terakhir Aktif', 'Status', '']}
-      footer={<span>Menampilkan {filtered.length} dari {devices.length} perangkat</span>}>
-      {filtered.map((row) => <tr key={row.device.id}>
-        <td><button className="text-button mono" onClick={() => openLicense(row.device.key)}>{row.device.key}</button></td>
-        <td><Quota used={row.license.used} limit={row.license.limit} bar /></td>
-        <td>{row.device.os}</td><td>{row.device.browser}</td><td>{row.device.ip} · {row.device.region}</td><td>{row.device.last}</td><td><Badge {...statusOf(row)} /></td>
-        <td><div className="row-actions">
-          {row.device.state === 'active' && <button className="icon-button" aria-label={'Reset ' + row.device.os} title="Reset perangkat" onClick={() => deviceAction('reset', row.device.id)}><Icon name="refresh" size={16} /></button>}
-          {row.device.state !== 'blacklist' && <button className="icon-button" aria-label={'Blacklist ' + row.device.os} title="Blacklist perangkat (owner)" onClick={() => deviceAction('blacklist', row.device.id)}><Icon name="ban" size={16} /></button>}
-        </div></td>
-      </tr>)}
-      {filtered.length === 0 && <EmptyRow columns={8} />}
-    </Table>
-    {over > 0 && <div className="notice device-notice"><span className="notice-icon"><Icon name="shield" /></span><div><div className="notice-title">{over} lisensi melebihi batas perangkat</div><div className="notice-description">Tinjau kuota dan reset perangkat lama bila diperlukan.</div></div><button className="button secondary-button" onClick={() => setStatus('over_limit')}>Tinjau Perangkat</button></div>}
+    <Table data={filtered} columns={columns} getRowId={({ device }) => String(device.id)}
+      footer={<span>Menampilkan {filtered.length} dari {devices.length} perangkat</span>} />
+    {over > 0 && <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 mt-4"><span className="inline-grid size-8 flex-none place-items-center rounded-lg bg-slate-100 text-slate-600"><Shield size={18} strokeWidth={1.8} aria-hidden="true" /></span><div><div className="text-sm font-semibold text-slate-900">{over} lisensi melebihi batas perangkat</div><div className="text-sm text-slate-600">Tinjau kuota dan reset perangkat lama bila diperlukan.</div></div><Button variant="outline" onClick={() => setStatus('over_limit')}>Tinjau Perangkat</Button></div>}
   </>
 }

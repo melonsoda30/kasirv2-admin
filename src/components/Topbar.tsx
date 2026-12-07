@@ -1,10 +1,12 @@
+import { Button } from "./ui/button";
+import { Bell, ChevronRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation, useMatch } from "@tanstack/react-router";
 import { activity } from "../activity";
 import type { License } from "../data";
 import { navigation } from "../navigation";
 import { adminRouteIds, paths } from "../routes";
-import { Icon, Timeline } from "./admin";
+import { Timeline } from "./admin";
 import { SidebarTrigger } from "./ui/sidebar";
 
 export type TopbarPopover = "notifications" | null;
@@ -50,29 +52,29 @@ export function Topbar({
   }, [popover, onPopoverChange]);
 
   return (
-    <header className="topbar">
+    <header className="sticky top-0 z-[4] flex min-h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:px-6">
       <SidebarTrigger
-        className="icon-button"
+        className="shrink-0"
         aria-label="Tampilkan atau ringkas menu navigasi"
         aria-keyshortcuts="Control+B Meta+B"
       />
-      <nav className="breadcrumb" aria-label="Breadcrumb">
+      <nav className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-md:hidden [&_a]:text-slate-500 [&_a:hover]:text-blue-600 [&_svg]:text-slate-500" aria-label="Breadcrumb">
         <Link to={paths.dashboard}>Beranda</Link>
-        <Icon name="right" size={14} />
+        <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
         {customerId ? (
           <>
             <Link to={paths.customers}>Pelanggan</Link>
-            <Icon name="right" size={14} />
+            <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />
             <strong>{customer?.customer || customerId}</strong>
           </>
         ) : (
           <strong>{navItem?.label || "Halaman tidak ditemukan"}</strong>
         )}
       </nav>
-      <div className="top-tools" ref={controls}>
-        <div className="top-control">
-          <button
-            className="icon-button notification-button"
+      <div className="ml-auto flex items-center gap-3 max-md:min-w-0 max-md:gap-[7px]" ref={controls}>
+        <div className="relative">
+          <Button
+            variant="ghost" size="icon" className="relative [&>span]:absolute [&>span]:top-2 [&>span]:right-2 [&>span]:size-[7px] [&>span]:rounded-full [&>span]:border [&>span]:border-white [&>span]:bg-blue-500"
             aria-label={unread ? "Notifikasi baru" : "Notifikasi"}
             aria-expanded={popover === "notifications"}
             onClick={() =>
@@ -81,12 +83,12 @@ export function Topbar({
               )
             }
           >
-            <Icon name="bell" size={19} />
+            <Bell size={19} strokeWidth={1.8} aria-hidden="true" />
             {unread && <span />}
-          </button>
+          </Button>
           {popover === "notifications" && (
-            <div className="popover top-popover">
-              <h2>Notifikasi</h2>
+            <div className="absolute top-full right-0 z-10 mt-2 min-w-full rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-lg w-72 max-md:max-w-[80vw]">
+              <h2 className="font-semibold">Notifikasi</h2>
               <Timeline items={activity.slice(0, 3)} />
             </div>
           )}
