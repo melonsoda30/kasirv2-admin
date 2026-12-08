@@ -1,9 +1,11 @@
 ﻿import { Button } from "../components/ui/button";
-import { useState, type FormEvent } from "react";
-import { Skeleton } from "../components/ui/skeleton";
+import { useEffect, useState, type FormEvent } from "react";
+import { BouncingDots } from "../components/ui/bouncing-dots";
+import { ErrorToast } from "../components/ui/sonner";
 import { useRouter, useSearch } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import { paths } from "../routes";
 import { loginDestination } from "../state/auth-redirect";
 import { signIn } from "../state/auth-session";
@@ -12,7 +14,6 @@ export default function LoginPage() {
   const router = useRouter();
   const search = useSearch({ from: paths.login });
   const [showPassword, setShowPassword] = useState(false);
-  const [validationError, setValidationError] = useState("");
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: signIn,
     networkMode: "always",
@@ -27,7 +28,18 @@ export default function LoginPage() {
       : search.reason === "expired"
         ? "Sesi berakhir. Silakan masuk kembali."
         : "";
-  const message = validationError || error?.message || sessionMessage;
+  const accountMessage =
+    search.reason === "password-changed"
+      ? "Password berhasil diganti. Masuk kembali dengan password baru."
+      : search.reason === "admin-updated"
+        ? "Akun admin diperbarui. Silakan masuk kembali."
+        : "";
+
+  useEffect(() => {
+    if (!accountMessage) return;
+    const id = toast.success(accountMessage);
+    return () => { toast.dismiss(id); };
+  }, [accountMessage]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,12 +49,12 @@ export default function LoginPage() {
     const password = String(fields.get("password") ?? "");
     if (!username || !password) {
       reset();
-      setValidationError("Isi username dan kata sandi.");
+      toast.error("Isi username dan kata sandi.", { id: "login-validation" });
       return;
     }
 
     fields.set("username", username);
-    setValidationError("");
+    toast.dismiss("login-validation");
     mutate(fields);
   }
 
@@ -50,6 +62,7 @@ export default function LoginPage() {
     <main className="grid min-h-svh place-items-center bg-slate-50 p-5">
       <section className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="login-heading">
         <h1 id="login-heading" className="mb-5 text-xl font-semibold">Masuk ke LicenseHub</h1>
+        <ErrorToast error={error ?? sessionMessage} />
         <span className="sr-only" role="status">{isPending && "Sedang masuk"}</span>
         <form
           className="grid gap-4"
@@ -101,13 +114,9 @@ export default function LoginPage() {
               </Button>
             </div>
           </div>
-          {message && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-              {message}
-            </p>
-          )}
-          <Button className="h-10" type="submit" disabled={isPending} aria-label={isPending ? "Sedang masuk" : undefined}>
-            {isPending ? <Skeleton className="h-4 w-14 bg-current opacity-40" /> : "Masuk"}
+          <Button className="relative h-10" type="submit" disabled={isPending} aria-label={isPending ? "Sedang masuk" : undefined}>
+            <span className={isPending ? "invisible" : undefined}>Masuk</span>
+            {isPending && <BouncingDots className="absolute" />}
           </Button>
         </form>
       </section>

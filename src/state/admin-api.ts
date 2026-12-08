@@ -1,7 +1,8 @@
+import axios, { CanceledError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
+import { createApiClient } from './api-client'
 import { discardAdminSession, getAdminAccessToken, getSessionVersion } from './auth-session'
 
-const base = 'https://license.dhcsupplement.co.id/API/admin/'
-type AdminPath = 'dashboard' | 'customer' | 'product' | 'license'
+type AdminPath = 'dashboard' | 'customer' | 'product' | 'license' | 'settings'
 
 export class AdminApiError extends Error {
   constructor(message: string, status?: number) {
@@ -12,70 +13,106 @@ export class AdminApiError extends Error {
   readonly status?: number
 }
 
-type ApiResponse<T, TMeta> = {
+type ApiResponse<T, TMeta, TSummary> = {
   status: string
   msg?: string
   data: T
   meta?: TMeta
+  summary?: TSummary
 }
 
-export async function adminRequest<T, TMeta = { total_pages: number }>(
+type AdminRequestContext = {
+  adminSessionVersion: number
+  retriedUnauthorized?: boolean
+}
+
+type AdminRequestConfig = InternalAxiosRequestConfig & AdminRequestContext
+
+const adminClient = createApiClient()
+
+function sessionExpiredError() {
+  return new AdminApiError('Sesi berakhir. Silakan masuk kembali.', 401)
+}
+
+function assertCurrentRequest(config: AdminRequestConfig) {
+  if (config.signal?.aborted) throw new CanceledError()
+  if (config.adminSessionVersion !== getSessionVersion()) {
+    throw new AdminApiError('Sesi telah berubah.')
+  }
+}
+
+adminClient.interceptors.request.use(async (request) => {
+  const config = request as AdminRequestConfig
+  assertCurrentRequest(config)
+  if (config.retriedUnauthorized) return config
+
+  const token = await getAdminAccessToken()
+  if (!token) throw sessionExpiredError()
+  assertCurrentRequest(config)
+  config.headers.set('Authorization', 'Bearer ' + token)
+  return config
+})
+
+adminClient.interceptors.response.use(
+  (response) => {
+    assertCurrentRequest(response.config as AdminRequestConfig)
+    return response
+  },
+  async (error: unknown) => {
+    if (axios.isCancel(error) || !axios.isAxiosError<ApiResponse<unknown, unknown, unknown>>(error)) {
+      throw error
+    }
+
+    const config = error.config as AdminRequestConfig | undefined
+    if (config) assertCurrentRequest(config)
+    const response = error.response
+    if (!response) throw new AdminApiError('Server tidak dapat dihubungi. Coba lagi.')
+
+    if (response.status === 401 && config) {
+      const authorization = config.headers.get('Authorization')
+      const rejectedToken = typeof authorization === 'string' ? authorization.slice('Bearer '.length) : undefined
+      if (!rejectedToken) throw sessionExpiredError()
+
+      if (config.retriedUnauthorized) {
+        if (!discardAdminSession(rejectedToken)) throw new AdminApiError('Sesi telah berubah.')
+        throw sessionExpiredError()
+      }
+
+      const token = await getAdminAccessToken(rejectedToken)
+      if (!token) throw sessionExpiredError()
+      assertCurrentRequest(config)
+      config.retriedUnauthorized = true
+      config.headers.set('Authorization', 'Bearer ' + token)
+      return adminClient.request(config)
+    }
+
+    const message = response.status >= 500 ? 'Server sedang tidak tersedia. Coba lagi nanti.' :
+      response.data?.msg || 'Permintaan tidak dapat diproses.'
+    throw new AdminApiError(message, response.status)
+  },
+)
+
+export async function adminRequest<T, TMeta = { total_pages: number }, TSummary = unknown>(
   endpoint: AdminPath,
   action: string,
   { params, body, signal }: {
     params?: Record<string, string>
-    body?: Record<string, string | number>
+    body?: Record<string, string | number | boolean>
     signal?: AbortSignal
   } = {},
-): Promise<ApiResponse<T, TMeta>> {
-  const url = base + endpoint + '.php?' + new URLSearchParams({ action, ...params })
-  const sessionExpired = () => new AdminApiError('Sesi berakhir. Silakan masuk kembali.', 401)
-  const sessionVersion = getSessionVersion()
-  async function send(token: string) {
-    signal?.throwIfAborted()
-    if (sessionVersion !== getSessionVersion()) throw new AdminApiError('Sesi telah berubah.')
-    try {
-      return await fetch(url, {
-        method: body ? 'POST' : 'GET',
-        credentials: 'omit',
-        redirect: 'error',
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/json',
-          Authorization: 'Bearer ' + token,
-          ...(body && { 'Content-Type': 'application/json' }),
-        },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
-      })
-    } catch {
-      signal?.throwIfAborted()
-      throw new AdminApiError('Server tidak dapat dihubungi. Coba lagi.')
-    }
+): Promise<ApiResponse<T, TMeta, TSummary>> {
+  const config: AxiosRequestConfig<typeof body> & AdminRequestContext = {
+    url: '/admin/' + endpoint + '.php',
+    method: body ? 'POST' : 'GET',
+    params: { action, ...params },
+    data: body,
+    signal,
+    adminSessionVersion: getSessionVersion(),
   }
-
-  let token = await getAdminAccessToken()
-  if (!token) throw sessionExpired()
-  let response = await send(token)
-  if (response.status === 401) {
-    signal?.throwIfAborted()
-    if (sessionVersion !== getSessionVersion()) throw new AdminApiError('Sesi telah berubah.')
-    token = await getAdminAccessToken(token)
-    if (!token) throw sessionExpired()
-    response = await send(token)
-    if (response.status === 401) {
-      if (sessionVersion !== getSessionVersion()) throw new AdminApiError('Sesi telah berubah.')
-      discardAdminSession(token)
-      throw sessionExpired()
-    }
+  const response = await adminClient.request<ApiResponse<T, TMeta, TSummary>>(config)
+  assertCurrentRequest(response.config as AdminRequestConfig)
+  if (response.data?.status !== 'success') {
+    throw new AdminApiError(response.data?.msg || 'Permintaan tidak dapat diproses.', response.status)
   }
-
-  const payload = await response.json().catch(() => null) as ApiResponse<T, TMeta> | null
-  if (sessionVersion !== getSessionVersion()) throw new AdminApiError('Sesi telah berubah.')
-  if (!response.ok || payload?.status !== 'success') {
-    const message = response.status >= 500 ? 'Server sedang tidak tersedia. Coba lagi nanti.' :
-      payload?.msg || 'Permintaan tidak dapat diproses.'
-    throw new AdminApiError(message, response.status)
-  }
-  return payload
+  return response.data
 }

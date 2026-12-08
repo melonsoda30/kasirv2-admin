@@ -1,11 +1,12 @@
-import { statusFilters, type LicenseFilter } from '../licenses'
+import { licenseRoleFilters, statusFilters, type LicenseFilter, type LicenseRoleFilter } from '../licenses'
 
 export type LicenseSearch = {
   q?: string
-  plan?: string
-  date?: string
+  plan_id?: number
+  account_role?: Exclude<LicenseRoleFilter, 'all'>
   status?: Exclude<LicenseFilter, 'all'>
   page?: number
+  per_page?: number
 }
 
 export function searchText(value: unknown) {
@@ -15,13 +16,23 @@ export function searchText(value: unknown) {
 }
 
 export function validateLicenseSearch(search: Record<string, unknown>): LicenseSearch {
-  const status = statusFilters.find(([key]) => key !== 'all' && key === search.status)?.[0]
-  const page = Number(search.page)
+  const status = statusFilters.find(([key]) => key === search.status)?.[0]
+  const accountRole = licenseRoleFilters.find(([key]) => key === search.account_role)?.[0]
+  const page = searchInteger(search.page)
+  const planId = searchInteger(search.plan_id ?? search.plan)
+  const perPage = searchInteger(search.per_page)
   return {
     q: searchText(search.q),
-    plan: searchText(search.plan),
-    date: typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? search.date : undefined,
+    plan_id: planId && planId > 0 ? planId : undefined,
+    account_role: accountRole === 'all' ? undefined : accountRole,
     status: status === 'all' ? undefined : status,
-    page: Number.isSafeInteger(page) && page > 1 ? page : undefined,
+    page: page && page > 1 ? page : undefined,
+    per_page: perPage && perPage >= 5 && perPage <= 100 ? perPage : undefined,
   }
+}
+
+function searchInteger(value: unknown) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) return
+  const number = Number(value)
+  return Number.isSafeInteger(number) ? number : undefined
 }

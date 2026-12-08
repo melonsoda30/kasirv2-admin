@@ -32,10 +32,10 @@ export function Combobox({
   required?: boolean;
   disabled?: boolean;
 }) {
-  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
+  const [dialog, setDialog] = useState<HTMLElement | null>(null);
   const actionsRef = useRef<ComboboxPrimitive.Root.Actions>(null);
   const inputGroupRef = useCallback((element: HTMLSpanElement | null) => {
-    setDialog(element?.closest("dialog") ?? null);
+    setDialog(element?.closest<HTMLElement>("dialog, [data-slot=dialog-content]") ?? null);
   }, []);
   const selected = options.find((option) => option.value === value) ?? null;
   const initial = defaultValue === undefined
@@ -60,7 +60,7 @@ export function Combobox({
         onKeyDownCapture={(event) => {
           if (dialog && event.key === "Escape" && !event.nativeEvent.isComposing &&
             event.currentTarget.hasAttribute("data-popup-open")) {
-            // Keep Escape from dismissing the native drawer while the options are open.
+            // Let Escape dismiss the options before closing their parent dialog.
             event.preventDefault();
             actionsRef.current?.close();
           }

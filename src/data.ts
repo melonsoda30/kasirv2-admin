@@ -96,6 +96,14 @@ export const dateLabel = (date: string) => date
   ? new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(date))
   : '—'
 
+export function dateTimeLabel(value: string | null) {
+  if (!value) return '—'
+  const date = value.slice(0, 10)
+  if (Number.isNaN(Date.parse(date))) return value
+  const time = value.slice(11, 16)
+  return time ? dateLabel(date) + ', ' + time : dateLabel(date)
+}
+
 export function exportCsv(name: string, rows: (string | number)[][]) {
   const csv = rows.map((row) => row.map((cell) => {
     const value = String(cell)

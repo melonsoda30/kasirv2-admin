@@ -53,6 +53,12 @@ export const productsQuery = queryOptions({
   staleTime: 30_000,
 })
 
+export const catalogPlansQuery = queryOptions({
+  queryKey: [...catalogKey, 'plans'],
+  queryFn: ({ signal }) => list<Pick<ProductPlan, 'id' | 'name' | 'product_name' | 'price' | 'status'>>('list_plan', signal),
+  staleTime: 30_000,
+})
+
 export function plansQuery(productId: number) {
   return queryOptions({
     queryKey: [...catalogKey, 'plans', productId],

@@ -2,6 +2,18 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Environment LicenseHub
+
+| Environment | Perintah | API bawaan | Output |
+| --- | --- | --- | --- |
+| Local | `npm run dev` | `https://license.dhcsupplement.co.id/API` | Server development |
+| Staging | `npm run build:staging` | `https://license.dhcsupplement.co.id/API` | `dist-staging/` |
+| Production | `npm run build` | `https://license.dhcsupplement.co.id/API` | `dist/` |
+
+Login dan endpoint admin memakai `VITE_API_BASE_URL` melalui Axios. Untuk mengganti alamat API, atur variabel di `.env.development.local`, `.env.staging.local`, atau pada proses build. Vite memasukkan nilai ini ke bundle saat build.
+
+Untuk membuka hasil build staging secara local, jalankan `npm run preview -- --outDir dist-staging`.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)

@@ -3,7 +3,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import { LoginSkeleton, RouteSkeleton } from './components/RouteSkeleton'
 import { searchText, validateLicenseSearch } from './state/route-search'
 import { adminRouteId, paths } from './routes'
-import { getActiveAdmin } from './state/auth-session'
+import { checkAdminSession } from './state/auth-session'
 
 const root = createRootRoute({
   notFoundComponent: NotFoundPage,
@@ -12,9 +12,10 @@ const root = createRootRoute({
 const login = createRoute({
   getParentRoute: () => root,
   path: paths.login,
-  validateSearch: (search: Record<string, unknown>): { redirect?: string; reason?: 'unavailable' | 'expired' } => ({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string; reason?: 'unavailable' | 'expired' | 'password-changed' | 'admin-updated' } => ({
     redirect: searchText(search.redirect),
-    reason: search.reason === 'unavailable' || search.reason === 'expired' ? search.reason : undefined,
+    reason: search.reason === 'unavailable' || search.reason === 'expired' ||
+      search.reason === 'password-changed' || search.reason === 'admin-updated' ? search.reason : undefined,
   }),
   component: lazyRouteComponent(() => import('./pages/LoginPage')),
   pendingComponent: LoginSkeleton,
@@ -23,7 +24,13 @@ const login = createRoute({
 const admin = createRoute({
   getParentRoute: () => root,
   id: adminRouteId,
-  beforeLoad: async () => ({ admin: await getActiveAdmin().catch(() => null) }),
+  beforeLoad: async ({ location }) => {
+    const { admin, reason } = await checkAdminSession()
+    if (!admin) {
+      throw redirect({ to: paths.login, search: { redirect: location.href, reason }, replace: true })
+    }
+    return { admin }
+  },
   component: lazyRouteComponent(() => import('./layouts/AdminLayout')),
 })
 
@@ -43,38 +50,33 @@ const licenses = createRoute({
 const customers = createRoute({
   getParentRoute: () => admin,
   path: paths.customers,
-  beforeLoad: ({ context, location }) => {
-    if (!context.admin) {
-      throw redirect({ to: paths.login, search: { redirect: location.href }, replace: true })
-    }
-  },
   component: lazyRouteComponent(() => import('./pages/CustomersPage')),
 })
 const customerDetail = createRoute({
   getParentRoute: () => admin,
   path: paths.customerDetail,
-  beforeLoad: ({ context, location }) => {
-    if (!context.admin) {
-      throw redirect({ to: paths.login, search: { redirect: location.href }, replace: true })
-    }
-  },
   component: lazyRouteComponent(() => import('./pages/CustomerDetailPage')),
 })
 const products = createRoute({
   getParentRoute: () => admin,
   path: paths.products,
-  beforeLoad: ({ context, location }) => {
-    if (!context.admin) {
-      throw redirect({ to: paths.login, search: { redirect: location.href }, replace: true })
-    }
-  },
   component: lazyRouteComponent(() => import('./pages/ProductsPage')),
 })
 const devices = createRoute({ getParentRoute: () => admin, path: paths.devices, component: lazyRouteComponent(() => import('./pages/DevicesPage')) })
+const profile = createRoute({
+  getParentRoute: () => admin,
+  path: paths.profile,
+  component: lazyRouteComponent(() => import('./pages/ProfilePage')),
+})
+const admins = createRoute({
+  getParentRoute: () => admin,
+  path: paths.admins,
+  component: lazyRouteComponent(() => import('./pages/AdminsPage')),
+})
 const notFound = createRoute({ getParentRoute: () => admin, path: '$', component: NotFoundPage })
 
 export const router = createRouter({
-  routeTree: root.addChildren([login, admin.addChildren([index, dashboard, licenses, customers, customerDetail, products, devices, notFound])]),
+  routeTree: root.addChildren([login, admin.addChildren([index, dashboard, licenses, customers, customerDetail, products, devices, profile, admins, notFound])]),
   trailingSlash: 'never',
   defaultPendingComponent: RouteSkeleton,
   defaultPendingMs: 250,

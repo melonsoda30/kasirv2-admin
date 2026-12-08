@@ -1,6 +1,6 @@
 ﻿import { paths } from '../routes'
 
-const panelPaths = new Set<string>([paths.dashboard, paths.licenses, paths.customers, paths.products, paths.devices])
+const panelPaths = new Set<string>([paths.dashboard, paths.licenses, paths.customers, paths.products, paths.devices, paths.profile, paths.admins])
 
 export function loginDestination(value?: string) {
   if (!value?.startsWith('/') || value.startsWith('//')) return paths.dashboard

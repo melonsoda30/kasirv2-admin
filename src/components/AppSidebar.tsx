@@ -1,4 +1,4 @@
-﻿import { Link, useMatchRoute, useNavigate } from '@tanstack/react-router'
+import { Link, useMatchRoute } from '@tanstack/react-router'
 import { SidebarAccount } from './SidebarAccount'
 import type { LucideIcon } from 'lucide-react'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from './ui/sidebar'
@@ -19,14 +19,14 @@ function SidebarLink({ to, label, icon: MenuIcon }: { to: MenuPath; label: strin
   </SidebarMenuButton>
 }
 
-export function AppSidebar({ admin, onProfile, onNotifications, onSignOut }: {
+export function AppSidebar({ admin, isOwner, onProfile, onChangePassword, onSignOut }: {
   admin: AdminIdentity
+  isOwner: boolean
   onProfile: () => void
-  onNotifications: () => void
+  onChangePassword: () => void
   onSignOut: () => void
 }) {
   const { setOpenMobile } = useSidebar()
-  const navigate = useNavigate()
 
   return <Sidebar collapsible="icon">
     <SidebarHeader className="p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
@@ -40,7 +40,7 @@ export function AppSidebar({ admin, onProfile, onNotifications, onSignOut }: {
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">{title}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map(({ path, label, icon: MenuIcon }) => <SidebarMenuItem key={label}>
+              {items.filter(({ ownerOnly }) => !ownerOnly || isOwner).map(({ path, label, icon: MenuIcon }) => <SidebarMenuItem key={label}>
                 {path ? <SidebarLink to={path} label={label} icon={MenuIcon} /> :
                   <SidebarMenuButton asChild aria-disabled="true" aria-label={label}>
                     <span className="flex items-center gap-2"><MenuIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span></span>
@@ -51,6 +51,6 @@ export function AppSidebar({ admin, onProfile, onNotifications, onSignOut }: {
         </SidebarGroup>)}
       </nav>
     </SidebarContent>
-    <SidebarAccount admin={admin} onProfile={onProfile} onBilling={() => void navigate({ to: paths.licenses, search: { status: 'pending' } })} onNotifications={onNotifications} onSignOut={onSignOut} />
+    <SidebarAccount admin={admin} onProfile={onProfile} onChangePassword={onChangePassword} onSignOut={onSignOut} />
   </Sidebar>
 }

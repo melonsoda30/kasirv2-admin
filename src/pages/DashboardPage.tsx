@@ -15,6 +15,7 @@ import { ExpiringLicenses } from "../components/admin/ExpiringLicenses";
 import { Badge, PageHeading } from "../components/admin";
 import { Combobox } from "../components/ui/combobox";
 import { Skeleton } from "../components/ui/skeleton";
+import { ErrorToast } from "../components/ui/sonner";
 import { PlanDistribution } from "../components/admin/PlanDistribution";
 import { RevenueChart } from "../components/admin/RevenueChart";
 import { compactMoney, rupiah } from "../data";
@@ -134,14 +135,8 @@ export default function DashboardPage() {
 
       {summaryLoading && <DashboardSkeleton />}
       {summary.isError && !summaryLoading && (
-        <div
-          className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5"
-          role="alert"
-        >
-          <div>
-            <strong>Ringkasan gagal dimuat.</strong>
-            <p>{summary.error.message}</p>
-          </div>
+        <div className="mb-4">
+          <ErrorToast error={summary.error} title="Ringkasan gagal dimuat." />
           <Button
             variant="outline"
             type="button"

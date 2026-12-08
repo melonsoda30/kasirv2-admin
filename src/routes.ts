@@ -6,9 +6,11 @@ export const paths = {
   customerDetail: '/pelanggan/$id',
   products: '/produk',
   devices: '/aktivasi',
+  profile: '/profil',
+  admins: '/admin',
 } as const
 
-export type MenuPath = Exclude<(typeof paths)[keyof typeof paths], typeof paths.customerDetail | typeof paths.login>
+export type MenuPath = Exclude<(typeof paths)[keyof typeof paths], typeof paths.customerDetail | typeof paths.login | typeof paths.profile>
 
 export const adminRouteId = '_admin'
 export const adminRouteIds = {

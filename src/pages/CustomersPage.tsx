@@ -5,6 +5,7 @@ import { Badge, Table } from "../components/admin";
 import { CustomerFilters } from "../components/admin/CustomerFilters";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
+import { ErrorToast } from "../components/ui/sonner";
 import { customerStatusLabels } from "../customers";
 import { money, rupiah } from "../data";
 import { customersQuery, type Customer } from "../state/customer-api";
@@ -155,14 +156,8 @@ function CustomersTable({
   return (
     <>
       {result.isError && (
-        <div
-          role="alert"
-          className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4"
-        >
-          <div>
-            <strong>Daftar pelanggan gagal dimuat.</strong>
-            <p className="text-slate-600">{result.error.message}</p>
-          </div>
+        <div className="mb-4">
+          <ErrorToast error={result.error} title="Daftar pelanggan gagal dimuat." />
           <Button
             variant="outline"
             disabled={result.isFetching}

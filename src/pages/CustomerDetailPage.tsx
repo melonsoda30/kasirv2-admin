@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Activity } from "lucide-react";
 import { Badge, Table } from "../components/admin";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
+import { ErrorToast } from "../components/ui/sonner";
 import { customerStatusLabels } from "../customers";
 import { money } from "../data";
-import { adminRouteIds } from "../routes";
+import { adminRouteIds, paths } from "../routes";
 import {
   customerDetailQuery,
   type CustomerLicense,
@@ -149,9 +150,12 @@ export default function CustomerDetailPage() {
   return (
     <div className="grid min-w-0 gap-5">
       {!validId ? (
-        <p role="alert" className={card + " p-5"}>
-          ID pelanggan tidak valid.
-        </p>
+        <div>
+          <ErrorToast error="ID pelanggan tidak valid." />
+          <Button asChild variant="outline">
+            <Link to={paths.customers}>Kembali ke daftar pelanggan</Link>
+          </Button>
+        </div>
       ) : result.isPending ? (
         <div role="status" className="grid gap-4">
           <span className="sr-only">Memuat detail pelanggan</span>
@@ -160,8 +164,8 @@ export default function CustomerDetailPage() {
           <Skeleton className="h-40" />
         </div>
       ) : result.isError ? (
-        <div role="alert" className={card + " space-y-3 p-5"}>
-          <p>{result.error.message}</p>
+        <div>
+          <ErrorToast error={result.error} title="Detail pelanggan gagal dimuat." />
           <Button
             variant="outline"
             onClick={() => void result.refetch()}

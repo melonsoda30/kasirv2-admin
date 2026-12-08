@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { toast } from "sonner";
 import {
   lazy,
   Suspense,
@@ -7,28 +7,24 @@ import {
   useRef,
   useState,
 } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { getRouteApi, Outlet, useLocation, useRouter } from "@tanstack/react-router";
 import { AppSidebar } from "../components/AppSidebar";
 import { Topbar, type TopbarPopover } from "../components/Topbar";
-import { ProfileDrawer } from "../components/admin/ProfileDrawer";
+import { ChangePasswordDialog } from "../components/admin/ChangePasswordDialog";
 import { Drawer } from "../components/admin/Drawer";
+import { AdminFormDialog } from "../components/admin/AdminFormDialog";
 import type { Panel } from "../components/admin/AdminDrawer";
 import { useSidebar } from "../components/ui/sidebar-context";
 import { SidebarProvider } from "../components/ui/sidebar";
 import { Skeleton } from "../components/ui/skeleton";
 import { adminRouteIds, paths } from "../routes";
 import { AdminOutletContext, type AdminOutlet } from "../state/admin-outlet";
-import { endSession, type AdminIdentity } from "../state/auth-session";
+import { endSession } from "../state/auth-session";
 import { readDemoData, saveDemoData } from "../state/demo-data";
+import { adminProfileQuery } from "../state/settings-api";
 
 const adminRoute = getRouteApi(adminRouteIds.layout);
-const demoAdmin: AdminIdentity = {
-  username: "demo",
-  fullname: "Admin Demo",
-  email: "",
-  role: "Demo",
-};
 
 const AdminDrawer = lazy(() =>
   import("../components/admin/AdminDrawer").then((module) => ({
@@ -36,7 +32,7 @@ const AdminDrawer = lazy(() =>
   })),
 );
 
-type WorkspacePanel = Panel | { type: "profile" };
+type WorkspacePanel = Panel | { type: "password" };
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -48,16 +44,16 @@ declare module "@tanstack/react-router" {
 function AdminWorkspace() {
   const [data, setData] = useState(readDemoData);
   const [unread, setUnread] = useState(true);
-  const [toast, setToast] = useState("");
   const [popoverEntry, setPopoverEntry] = useState<{
     key: string;
     name: TopbarPopover;
   } | null>(null);
   const main = useRef<HTMLElement>(null);
-  const toastTimer = useRef<number>(undefined);
   const location = useLocation();
   const router = useRouter();
   const { admin } = adminRoute.useRouteContext();
+  const { data: profile } = useQuery(adminProfileQuery);
+  const sidebarAdmin = profile ? { ...profile, email: profile.email ?? "" } : admin;
   const { mutate: logout } = useMutation({
     mutationFn: endSession,
     networkMode: "always",
@@ -93,8 +89,6 @@ function AdminWorkspace() {
     }
   }, [location.pathname, location.hash]);
 
-  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
-
   function openPanel(next: WorkspacePanel) {
     setPopover(null);
     router.history.push(location.href, { ...location.state, panel: next });
@@ -109,18 +103,17 @@ function AdminWorkspace() {
       });
   }
 
-  function notify(message: string) {
-    window.clearTimeout(toastTimer.current);
-    setToast(message);
-    toastTimer.current = window.setTimeout(() => setToast(""), 4000);
+  function notify(message: string, kind: "success" | "info" = "success") {
+    toast[kind](message);
   }
 
-  async function copy(key: string) {
+  async function copy(key: string, source?: HTMLElement) {
+    const toasterId = source?.closest<HTMLElement>("[data-toast-scope]")?.dataset.toastScope;
     try {
       await navigator.clipboard.writeText(key);
-      notify("Kode lisensi disalin.");
+      toast.success("Kode lisensi disalin.", { toasterId });
     } catch {
-      notify("Penyalinan gagal. Pilih dan salin kode lisensi secara manual.");
+      toast.error("Penyalinan gagal. Pilih dan salin kode lisensi secara manual.", { toasterId });
     }
   }
 
@@ -131,12 +124,8 @@ function AdminWorkspace() {
     void router.navigate({ to: paths.login, replace: true });
   }
 
-  function showNotifications() {
-    setOpenMobile(false);
-    setPopover("notifications");
-  }
-
   const outlet: AdminOutlet = { data, openPanel, copy, notify };
+  const PanelFallback = panel?.type === "license" || panel?.type === "payment" ? Drawer : AdminFormDialog;
 
   return (
     <>
@@ -144,12 +133,17 @@ function AdminWorkspace() {
         Ke konten utama
       </a>
       <AppSidebar
-        admin={admin ?? demoAdmin}
+        admin={sidebarAdmin}
+        isOwner={profile?.is_owner ?? admin.role === "owner"}
         onProfile={() => {
           setOpenMobile(false);
-          openPanel({ type: "profile" });
+          setPopover(null);
+          void router.navigate({ to: paths.profile });
         }}
-        onNotifications={showNotifications}
+        onChangePassword={() => {
+          setOpenMobile(false);
+          openPanel({ type: "password" });
+        }}
         onSignOut={signOut}
       />
       <div className="min-w-0 flex-1">
@@ -165,19 +159,19 @@ function AdminWorkspace() {
           </AdminOutletContext.Provider>
         </main>
       </div>
-      {panel?.type === "profile" && (
-        <ProfileDrawer admin={admin ?? demoAdmin} close={closePanel} />
+      {panel?.type === "password" && (
+        <ChangePasswordDialog close={closePanel} />
       )}
-      {panel && panel.type !== "profile" && (
+      {panel && panel.type !== "password" && (
         <Suspense fallback={
-          <Drawer title={<><span className="sr-only">Memuat panel</span><Skeleton className="h-6 w-36" /></>} close={closePanel}>
+          <PanelFallback title={<><span className="sr-only">Memuat panel</span><Skeleton className="h-6 w-36" /></>} close={closePanel}>
             <div className="grid gap-3">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-10 w-full" />
             </div>
-          </Drawer>
+          </PanelFallback>
         }>
           <AdminDrawer
             key={entryKey}
@@ -193,19 +187,6 @@ function AdminWorkspace() {
             show={openPanel}
           />
         </Suspense>
-      )}
-      {toast && (
-        <div className="fixed top-20 right-5 z-[8] flex max-w-[calc(100%-40px)] items-center gap-2.5 rounded-[10px] border border-slate-200 bg-white px-3 py-2.5 shadow-lg [&>svg]:text-emerald-600" role="status">
-          <Check size={18} strokeWidth={1.8} aria-hidden="true" />
-          {toast}
-          <button
-            className="inline-grid size-7 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-            aria-label="Tutup pemberitahuan"
-            onClick={() => setToast("")}
-          >
-            <X size={16} strokeWidth={1.8} aria-hidden="true" />
-          </button>
-        </div>
       )}
     </>
   );

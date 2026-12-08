@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { adminRequest } from './admin-api'
 import { defaultCustomerPageSize, listCustomers } from './customer-api'
+import { catalogPlansQuery } from './product-api'
 
 type DashboardKpi = {
   key: string
@@ -55,14 +56,8 @@ export const licenseCustomersQuery = (search: string, page: number) => queryOpti
 })
 
 export const licensePlansQuery = queryOptions({
-  queryKey: [...licenseFormKey, 'plans'],
-  queryFn: async ({ signal }) => {
-    const { data } = await adminRequest<
-      { id: number; name: string; product_name: string; price: number; status: string }[]
-    >('product', 'list_plan', { signal })
-    return data.filter((plan) => plan.status === 'active')
-  },
-  staleTime: 30_000,
+  ...catalogPlansQuery,
+  select: (plans) => plans.filter((plan) => plan.status === 'active'),
 })
 
 type IssueLicenseInput = {
@@ -76,10 +71,6 @@ type IssueLicenseInput = {
 
 export function issueLicense(body: IssueLicenseInput) {
   return adminRequest<{ id: number; license_key: string }>('license', 'issue_license', { body })
-}
-
-export function renewLicense(id: number) {
-  return adminRequest<{ id: number; expires_at: string }>('license', 'renew_license', { body: { id } })
 }
 
 export { dashboardKey }

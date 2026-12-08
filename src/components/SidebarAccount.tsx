@@ -1,4 +1,4 @@
-import { Bell, ChevronsUpDown, CreditCard, LogOut, UserRound } from 'lucide-react'
+import { ChevronsUpDown, KeyRound, LogOut, UserRound } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -20,11 +20,10 @@ function AccountIdentity({ admin }: { admin: AdminIdentity }) {
   </>
 }
 
-export function SidebarAccount({ admin, onProfile, onBilling, onNotifications, onSignOut }: {
+export function SidebarAccount({ admin, onProfile, onChangePassword, onSignOut }: {
   admin: AdminIdentity
   onProfile: () => void
-  onBilling: () => void
-  onNotifications: () => void
+  onChangePassword: () => void
   onSignOut: () => void
 }) {
   const { isMobile } = useSidebar()
@@ -32,7 +31,7 @@ export function SidebarAccount({ admin, onProfile, onBilling, onNotifications, o
   return <SidebarFooter>
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton type="button" size="lg" className="h-12 gap-[9px] border-0 px-2 py-1.5 bg-transparent text-slate-50 hover:bg-slate-800 data-[state=open]:bg-slate-800 [[data-collapsible=icon]_&]:size-11 [[data-collapsible=icon]_&]:p-0" aria-label={'Menu akun ' + admin.fullname}>
               <AccountIdentity admin={admin} />
@@ -44,8 +43,7 @@ export function SidebarAccount({ admin, onProfile, onBilling, onNotifications, o
             <DropdownMenuSeparator className="bg-slate-700" />
             <DropdownMenuGroup>
               <DropdownMenuItem className={accountMenuItemClass} onSelect={onProfile}><UserRound aria-hidden="true" />Profil</DropdownMenuItem>
-              <DropdownMenuItem className={accountMenuItemClass} onSelect={onBilling}><CreditCard aria-hidden="true" />Tagihan tertunda</DropdownMenuItem>
-              <DropdownMenuItem className={accountMenuItemClass} onSelect={onNotifications}><Bell aria-hidden="true" />Notifikasi</DropdownMenuItem>
+              <DropdownMenuItem className={accountMenuItemClass} onSelect={onChangePassword}><KeyRound aria-hidden="true" />Ganti Password</DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator className="bg-slate-700" />
             <DropdownMenuItem className={accountMenuItemClass} onSelect={onSignOut}><LogOut aria-hidden="true" />Keluar</DropdownMenuItem>

@@ -5,8 +5,8 @@ import type { Panel } from '../components/admin/AdminDrawer'
 export type AdminOutlet = {
   data: DemoData
   openPanel: (panel: Panel) => void
-  copy: (key: string) => void
-  notify: (message: string) => void
+  copy: (key: string, source?: HTMLElement) => void
+  notify: (message: string, kind?: 'success' | 'info') => void
 }
 
 export const AdminOutletContext = createContext<AdminOutlet | null>(null)

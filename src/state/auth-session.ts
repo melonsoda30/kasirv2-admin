@@ -1,8 +1,13 @@
 ﻿import { isCancelledError } from "@tanstack/react-query";
+import axios from "axios";
+import { createApiClient } from "./api-client";
+import { apiBaseUrl } from "./api-config";
 import { clearAdminData, queryClient } from "./query-client";
 
-const endpoint = "https://license.dhcsupplement.co.id/API/login.php";
-const storageKey = "licensehub-admin-session-v1";
+const authClient = createApiClient();
+const storageKey = import.meta.env.MODE === "production"
+  ? "licensehub-admin-session-v1"
+  : `licensehub-admin-session-v1:${import.meta.env.MODE}:${apiBaseUrl}`;
 const refreshWindow = 30_000;
 const sessionKey = ["auth", "session"] as const;
 
@@ -34,6 +39,29 @@ class AuthError extends Error {
     this.status = status;
   }
 }
+
+authClient.interceptors.response.use(undefined, (error: unknown) => {
+  if (axios.isCancel(error) || !axios.isAxiosError(error)) throw error;
+  const status = error.response?.status;
+  if (status === undefined) {
+    throw new AuthError("Server login tidak dapat dihubungi. Coba lagi.");
+  }
+  if (status === 401) {
+    throw new AuthError(
+      error.config?.params?.action === "login"
+        ? "Username atau kata sandi salah."
+        : "Sesi berakhir. Silakan masuk kembali.",
+      status,
+    );
+  }
+  if (status === 429) {
+    throw new AuthError("Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.", status);
+  }
+  if (status >= 500) {
+    throw new AuthError("Server login sedang tidak tersedia. Coba lagi nanti.", status);
+  }
+  throw new AuthError("Permintaan autentikasi tidak dapat diproses.", status);
+});
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -70,6 +98,9 @@ function readStoredToken() {
 let sessionVersion = 0;
 let refreshToken = readStoredToken() ?? null;
 let storageWritable = true;
+let sessionExpired = false;
+let rejectedAccessToken: string | undefined;
+const expirationListeners = new Set<() => void>();
 
 function cachedSession() {
   return queryClient.getQueryData<Session | null>(sessionKey) ?? null;
@@ -96,47 +127,14 @@ async function authRequest(
   body?: FormData | Record<string, string>,
   bearer?: string,
 ): Promise<unknown> {
-  const isFormData = body instanceof FormData;
-  let response: Response;
-  try {
-    response = await fetch(endpoint + "?action=" + action, {
-      method: "POST",
-      credentials: "omit",
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(12_000),
-      headers: {
-        Accept: "application/json",
-        ...(body && !isFormData && { "Content-Type": "application/json" }),
-        ...(bearer && { Authorization: "Bearer " + bearer }),
-      },
-      body: isFormData ? body : body && JSON.stringify(body),
-    });
-  } catch {
-    throw new AuthError("Server login tidak dapat dihubungi. Coba lagi.");
-  }
-  const payload: unknown = await response.json().catch(() => null);
-  if (response.status === 401)
-    throw new AuthError(
-      action === "login"
-        ? "Username atau kata sandi salah."
-        : "Sesi berakhir. Silakan masuk kembali.",
-      401,
-    );
-  if (response.status === 429)
-    throw new AuthError(
-      "Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.",
-      429,
-    );
-  if (response.status >= 500)
-    throw new AuthError(
-      "Server login sedang tidak tersedia. Coba lagi nanti.",
-      response.status,
-    );
-  if (!response.ok || !isRecord(payload) || payload.status !== "success") {
+  const { data: payload, status } = await authClient.post<unknown>("/login.php", body, {
+    params: { action },
+    headers: bearer ? { Authorization: "Bearer " + bearer } : undefined,
+  });
+  if (!isRecord(payload) || payload.status !== "success") {
     throw new AuthError(
       "Permintaan autentikasi tidak dapat diproses.",
-      response.status,
+      status,
     );
   }
   return payload.data;
@@ -169,6 +167,8 @@ export async function signIn(fields: FormData) {
   try {
     const next = readSessionResponse(await authRequest("login", fields));
     sessionVersion++;
+    sessionExpired = false;
+    rejectedAccessToken = undefined;
     storeRefreshToken(next.refreshToken);
     replaceCachedSession(next);
     clearAdminData();
@@ -180,7 +180,13 @@ export async function signIn(fields: FormData) {
 async function getSession(rejectedToken?: string): Promise<Session | null> {
   const storedToken = storageWritable ? readStoredToken() : undefined;
   if (storedToken !== undefined && storedToken !== refreshToken) {
+    if (storedToken === null) {
+      expireAdminSession(sessionVersion);
+      return null;
+    }
     sessionVersion++;
+    sessionExpired = false;
+    rejectedAccessToken = undefined;
     refreshToken = storedToken;
     replaceCachedSession(null);
     clearAdminData();
@@ -188,10 +194,13 @@ async function getSession(rejectedToken?: string): Promise<Session | null> {
   const token = refreshToken;
   if (!token) return null;
   const session = cachedSession();
+  if (rejectedToken && rejectedToken === session?.accessToken) {
+    rejectedAccessToken = rejectedToken;
+  }
   if (
     session &&
     queryClient.getQueryState(sessionKey)?.fetchStatus !== "fetching" &&
-    session.accessToken !== rejectedToken &&
+    session.accessToken !== rejectedAccessToken &&
     session.expiresAt > Date.now() + refreshWindow
   )
     return session;
@@ -209,13 +218,14 @@ async function getSession(rejectedToken?: string): Promise<Session | null> {
             void revokeSession(next.accessToken);
             return cachedSession();
           }
+          rejectedAccessToken = undefined;
           storeRefreshToken(next.refreshToken);
           return next;
         } catch (error) {
           if (version !== sessionVersion || token !== refreshToken)
             return cachedSession();
           if (!(error instanceof AuthError) || error.status !== 401) throw error;
-          storeRefreshToken(null);
+          expireAdminSession(version);
           return null;
         }
       },
@@ -226,10 +236,16 @@ async function getSession(rejectedToken?: string): Promise<Session | null> {
   }
 }
 
-export async function getActiveAdmin(
-  rejectedToken?: string,
-): Promise<AdminIdentity | null> {
-  return (await getSession(rejectedToken))?.admin ?? null;
+export async function checkAdminSession() {
+  try {
+    const session = await getSession();
+    return {
+      admin: session?.admin ?? null,
+      reason: !session && sessionExpired ? "expired" as const : undefined,
+    };
+  } catch {
+    return { admin: null, reason: "unavailable" as const };
+  }
 }
 
 export async function getAdminAccessToken(rejectedToken?: string) {
@@ -241,13 +257,35 @@ export function getSessionVersion() {
 }
 
 export function discardAdminSession(rejectedToken: string) {
-  if (cachedSession()?.accessToken !== rejectedToken) return;
-  storeRefreshToken(null);
-  replaceCachedSession(null);
+  if (cachedSession()?.accessToken !== rejectedToken) return false;
+  return expireAdminSession(sessionVersion);
+}
+
+export function subscribeAdminSessionExpired(listener: () => void) {
+  expirationListeners.add(listener);
+  return () => { expirationListeners.delete(listener); };
+}
+
+function expireAdminSession(version: number) {
+  if (!clearLocalAdminSession(version)) return false;
+  sessionExpired = true;
+  for (const listener of expirationListeners) listener();
+  return true;
 }
 
 async function revokeSession(token: string) {
   await authRequest("logout", undefined, token).catch(() => {});
+}
+
+export function clearLocalAdminSession(expectedVersion = sessionVersion) {
+  if (expectedVersion !== sessionVersion) return false;
+  sessionVersion++;
+  sessionExpired = false;
+  rejectedAccessToken = undefined;
+  storeRefreshToken(null);
+  replaceCachedSession(null);
+  clearAdminData();
+  return true;
 }
 
 export async function endSession() {
@@ -256,15 +294,13 @@ export async function endSession() {
     session && session.expiresAt > Date.now()
       ? session.accessToken
       : refreshToken;
-  sessionVersion++;
-  storeRefreshToken(null);
-  replaceCachedSession(null);
-  clearAdminData();
+  clearLocalAdminSession();
   if (token) await revokeSession(token);
 }
 
 export function adminRoleLabel(role: string) {
   if (role === "owner") return "Pemilik";
   if (role === "admin") return "Administrator";
+  if (role === "support") return "Support";
   return role;
 }

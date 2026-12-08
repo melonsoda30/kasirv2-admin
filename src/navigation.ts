@@ -1,7 +1,7 @@
-import { KeyRound, LayoutDashboard, Monitor, Package, SlidersHorizontal, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { KeyRound, LayoutDashboard, Monitor, Package, Shield, TrendingUp, Users, type LucideIcon } from 'lucide-react'
 import { paths, type MenuPath } from './routes'
 
-export const navigation: { title: string; items: { path?: MenuPath; label: string; icon: LucideIcon }[] }[] = [
+export const navigation: { title: string; items: { path?: MenuPath; label: string; icon: LucideIcon; ownerOnly?: boolean }[] }[] = [
   { title: 'Utama', items: [
     { path: paths.dashboard, label: 'Dashboard', icon: LayoutDashboard },
     { path: paths.licenses, label: 'Lisensi', icon: KeyRound },
@@ -13,6 +13,6 @@ export const navigation: { title: string; items: { path?: MenuPath; label: strin
   ] },
   { title: 'Sistem', items: [
     { label: 'Laporan', icon: TrendingUp },
-    { label: 'Pengaturan', icon: SlidersHorizontal },
+    { path: paths.admins, label: 'Admin', icon: Shield, ownerOnly: true },
   ] },
 ]
