@@ -5,7 +5,6 @@ export const paths = {
   customers: '/pelanggan',
   customerDetail: '/pelanggan/$id',
   products: '/produk',
-  devices: '/aktivasi',
   profile: '/profil',
   admins: '/admin',
 } as const

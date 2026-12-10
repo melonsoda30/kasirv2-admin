@@ -1,4 +1,4 @@
-import { KeyRound, LayoutDashboard, Monitor, Package, Shield, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { KeyRound, LayoutDashboard, Package, Shield, TrendingUp, Users, type LucideIcon } from 'lucide-react'
 import { paths, type MenuPath } from './routes'
 
 export const navigation: { title: string; items: { path?: MenuPath; label: string; icon: LucideIcon; ownerOnly?: boolean }[] }[] = [
@@ -9,7 +9,6 @@ export const navigation: { title: string; items: { path?: MenuPath; label: strin
   ] },
   { title: 'Katalog', items: [
     { path: paths.products, label: 'Produk & Paket', icon: Package },
-    { path: paths.devices, label: 'Aktivasi', icon: Monitor },
   ] },
   { title: 'Sistem', items: [
     { label: 'Laporan', icon: TrendingUp },

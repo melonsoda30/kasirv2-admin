@@ -1,8 +1,21 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import {
+  getRouteApi,
+  Link,
+  useNavigate,
+  useSearch,
+} from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Copy, EllipsisVertical, Eye, Pencil, Plus, RefreshCw, Shield } from "lucide-react";
+import {
+  Copy,
+  EllipsisVertical,
+  Eye,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Shield,
+} from "lucide-react";
 import {
   Badge,
   Drawer,
@@ -11,7 +24,10 @@ import {
   Table,
 } from "../components/admin";
 import { IssueDashboardLicense } from "../components/admin/DashboardLicenseDialogs";
-import { LicenseActionDialog, type LicenseMutationAction } from "../components/admin/LicenseActionDialogs";
+import {
+  LicenseActionDialog,
+  type LicenseMutationAction,
+} from "../components/admin/LicenseActionDialogs";
 import {
   FilterContent,
   FilterField,
@@ -79,8 +95,7 @@ function LicenseDetails({
     ["Email pelanggan", license.customer_email],
     ["Produk", license.product],
     ["Paket", [license.plan, license.plan_code].filter(Boolean).join(" · ")],
-    ["Perangkat", license.device_used + " / " + license.device_limit],
-    ["Kuota akun owner", license.user_limit],
+    ["Kuota akun", license.user_limit],
     [
       "Mulai berlaku",
       license.status === "pending" ? "—" : licenseDate(license.starts_at),
@@ -131,11 +146,15 @@ export default function LicensesPage() {
   const { copy } = useAdminOutlet();
   const { admin } = adminRoute.useRouteContext();
   const canRevoke = admin?.role === "owner";
-  const canChangeStatus = canRevoke || admin?.role === "admin" || admin?.role === "support";
+  const canChangeStatus =
+    canRevoke || admin?.role === "admin" || admin?.role === "support";
   const search = useSearch({ from: adminRouteIds.licenses });
   const navigate = useNavigate({ from: paths.licenses });
   const disclosure = useFilterDisclosure();
-  const [selected, setSelected] = useState<{ action: LicenseAction; license: LicenseListItem }>();
+  const [selected, setSelected] = useState<{
+    action: LicenseAction;
+    license: LicenseListItem;
+  }>();
   const [issueOpen, setIssueOpen] = useState(false);
   const result = useQuery(licensesQuery(search));
   const plans = useQuery(catalogPlansQuery);
@@ -240,12 +259,7 @@ export default function LicensesPage() {
         </>
       ),
     },
-    {
-      id: "quota",
-      header: "Perangkat",
-      accessorFn: (license) =>
-        license.device_used + " / " + license.device_limit,
-    },
+
     {
       id: "expires",
       header: "Berlaku Sampai",
@@ -269,25 +283,38 @@ export default function LicensesPage() {
         return (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + license.license_key}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={"Aksi " + license.license_key}
+              >
                 <EllipsisVertical aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setSelected({ action: "detail", license })}>
+              <DropdownMenuItem
+                onSelect={() => setSelected({ action: "detail", license })}
+              >
                 <Eye aria-hidden="true" /> Detail Lisensi
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setSelected({ action: "edit", license })}>
+              <DropdownMenuItem
+                onSelect={() => setSelected({ action: "edit", license })}
+              >
                 <Pencil aria-hidden="true" /> Edit Lisensi
               </DropdownMenuItem>
               {!isRevoked && (
-                <DropdownMenuItem onSelect={() => setSelected({ action: "renew", license })}>
+                <DropdownMenuItem
+                  onSelect={() => setSelected({ action: "renew", license })}
+                >
                   <RefreshCw aria-hidden="true" /> Perpanjang Lisensi
                 </DropdownMenuItem>
               )}
               {!isRevoked && canChangeStatus && (
-                <DropdownMenuItem onSelect={() => setSelected({ action: "status", license })}>
+                <DropdownMenuItem
+                  onSelect={() => setSelected({ action: "status", license })}
+                >
                   <Shield aria-hidden="true" /> Ubah Status
                 </DropdownMenuItem>
               )}
@@ -450,7 +477,10 @@ export default function LicensesPage() {
       )}
       {result.isError && (
         <div className="mb-3">
-          <ErrorToast error={result.error} title="Daftar lisensi gagal dimuat." />
+          <ErrorToast
+            error={result.error}
+            title="Daftar lisensi gagal dimuat."
+          />
           <Button
             variant="outline"
             disabled={result.isFetching}

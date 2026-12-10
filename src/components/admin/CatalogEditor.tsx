@@ -184,11 +184,7 @@ function ExistingPlan({
     );
   if (result.isError)
     return (
-      <DetailPanel
-        title="Detail Paket"
-        close={close}
-        error={result.error}
-      >
+      <DetailPanel title="Detail Paket" close={close} error={result.error}>
         <Button
           type="button"
           variant="outline"
@@ -215,7 +211,6 @@ function ExistingPlan({
     ["Kode", plan.code],
     ["Harga per akun", plan.price_text || money(plan.price)],
     ["Durasi", planDuration(plan) + " bulan"],
-    ["Batas perangkat", plan.device_limit],
     ["Kuota akun owner", plan.user_limit],
     ["Status", plan.status === "active" ? "Aktif" : "Nonaktif"],
     ["Label", plan.badge],
@@ -317,7 +312,6 @@ function PlanEditor({
         price: Number(field(form, "price")),
         duration_months: duration,
         billing_cycle: duration === 12 ? "yearly" : "monthly",
-        device_limit: Number(field(form, "device_limit")),
         user_limit: Number(field(form, "user_limit")),
         features: field(form, "features"),
         badge: field(form, "badge"),
@@ -335,7 +329,7 @@ function PlanEditor({
       submit={submit}
       schema={catalogPlanFormSchema}
       pending={save.isPending}
-        error={save.error ?? undefined}
+      error={save.error ?? undefined}
       footerStart={
         plan && (
           <Button
@@ -394,17 +388,7 @@ function PlanEditor({
           />
         </label>
         <label>
-          Batas perangkat
-          <input
-            name="device_limit"
-            type="number"
-            min={1}
-            required
-            defaultValue={plan?.device_limit ?? 1}
-          />
-        </label>
-        <label>
-          Kuota akun owner
+          Kuota akun
           <input
             name="user_limit"
             type="number"

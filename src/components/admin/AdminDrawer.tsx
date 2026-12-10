@@ -30,12 +30,9 @@ export type Panel = {
     | "change"
     | "suspend"
     | "invoice"
-    | "payment"
-    | "reset"
-    | "blacklist";
+    | "payment";
   key?: string;
   customerId?: string;
-  deviceId?: number;
 };
 
 const shortId = () =>
@@ -149,8 +146,6 @@ export function AdminDrawer({
                   customerId: owner?.customerId || "CUS-" + shortId(),
                   email: text(form, "email"),
                   planId: plan.id,
-                  used: 0,
-                  limit: plan.devices,
                   expires: "",
                   value: plan.price,
                   status: "pending",
@@ -253,7 +248,6 @@ export function AdminDrawer({
             months,
             price,
             perMonth: price / months,
-            devices: amount(form, "devices"),
             users: amount(form, "users"),
             planType: text(form, "planType") || undefined,
             features: String(form.get("features"))
@@ -331,28 +325,16 @@ export function AdminDrawer({
             />
           </label>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <label>
-            Batas perangkat
-            <input
-              name="devices"
-              type="number"
-              min="1"
-              required
-              defaultValue={existingPlan?.devices || 1}
-            />
-          </label>
-          <label>
-            Batas user
-            <input
-              name="users"
-              type="number"
-              min="1"
-              required
-              defaultValue={existingPlan?.users || 1}
-            />
-          </label>
-        </div>
+        <label>
+          Batas user
+          <input
+            name="users"
+            type="number"
+            min="1"
+            required
+            defaultValue={existingPlan?.users || 1}
+          />
+        </label>
         <label>
           Fitur
           <textarea
@@ -440,14 +422,6 @@ export function AdminDrawer({
           <div>
             <dt>Paket</dt>
             <dd>{plan?.name || "—"}</dd>
-          </div>
-          <div>
-            <dt>Perangkat</dt>
-            <dd>
-              <span className="whitespace-nowrap tabular-nums">
-                {row.used} / {row.limit}
-              </span>
-            </dd>
           </div>
           <div>
             <dt>Berlaku sampai</dt>
@@ -642,12 +616,6 @@ export function AdminDrawer({
                   (item) => item.id === text(form, "plan"),
                 );
                 if (!plan) return;
-                if (plan.devices < row.used) {
-                  setError(
-                    new Error("Kuota paket lebih kecil dari pemakaian perangkat saat ini."),
-                  );
-                  return;
-                }
                 finish(
                   (previous) => ({
                     ...previous,
@@ -657,7 +625,6 @@ export function AdminDrawer({
                             ...item,
                             planId: plan.id,
                             value: plan.price,
-                            limit: plan.devices,
                           }
                         : item,
                     ),
@@ -701,63 +668,6 @@ export function AdminDrawer({
               ? "Berlaku sampai " +
                 dateLabel(addMonths(row.expires, currentPlan.months))
               : "Perpanjangan belum tersedia untuk status lisensi ini."}
-          </p>
-        )}
-      </AdminFormDialog>
-    );
-  }
-
-  if (panel.type === "reset" || panel.type === "blacklist") {
-    const device = data.devices.find((item) => item.id === panel.deviceId);
-    const bulk = panel.deviceId === undefined;
-    const blacklist = panel.type === "blacklist";
-    if (!bulk && !device) return null;
-    return (
-      <AdminFormDialog
-        title={
-          blacklist
-            ? "Blacklist Perangkat"
-            : bulk
-              ? "Reset Semua Perangkat"
-              : "Reset Perangkat"
-        }
-        close={close}
-        action={blacklist ? "Blacklist" : "Reset"}
-        destructive
-        submit={() => {
-          finish(
-            (previous) => ({
-              ...previous,
-              devices: previous.devices.map((item) =>
-                (bulk && item.state === "active") || item.id === device?.id
-                  ? { ...item, state: blacklist ? "blacklist" : "revoked" }
-                  : item,
-              ),
-              licenses: previous.licenses.map((item) =>
-                bulk
-                  ? { ...item, used: 0 }
-                  : item.key === device?.key && device.state === "active"
-                    ? { ...item, used: Math.max(0, item.used - 1) }
-                    : item,
-              ),
-            }),
-            blacklist ? "Perangkat demo diblokir." : "Perangkat demo direset.",
-          );
-        }}
-      >
-        <p>
-          {bulk
-            ? "Cabut seluruh aktivasi perangkat dan kosongkan kuota terpakai dalam pratinjau?"
-            : (blacklist ? "Blokir " : "Cabut aktivasi ") +
-              device?.os +
-              " pada lisensi " +
-              device?.key +
-              "?"}
-        </p>
-        {blacklist && (
-          <p className="text-slate-600">
-            Aksi owner. Perangkat yang diblokir tidak dapat mengaktifkan lisensi
-            kembali.
           </p>
         )}
       </AdminFormDialog>

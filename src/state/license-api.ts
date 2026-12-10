@@ -15,8 +15,6 @@ export type LicenseListItem = {
   billing_cycle: string
   product: string
   product_id?: number | null
-  device_used: number
-  device_limit: number
   user_limit: number
   starts_at: string | null
   expires_at: string | null
@@ -43,7 +41,6 @@ export const licensePaymentMethods = ['transfer', 'va', 'qris', 'card', 'manual'
 type UpdateLicenseInput = {
   id: number
   plan_id?: number
-  device_limit?: number
   user_limit?: number
   auto_renew?: boolean
   notes?: string

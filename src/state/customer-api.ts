@@ -37,8 +37,6 @@ export type CustomerLicense = {
   plan: string
   account_name: string | null
   account_role_label: string
-  device_used: number
-  device_limit: number
   expires_at: string | null
   status_label: string
 }

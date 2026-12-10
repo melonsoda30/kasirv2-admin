@@ -57,7 +57,6 @@ export const catalogPlanFormSchema = z.object({
   ),
   price: numberInput("Harga per akun", 0, Number.MAX_SAFE_INTEGER, false),
   duration_months: numberInput("Durasi", 1, 120),
-  device_limit: numberInput("Batas perangkat", 1),
   user_limit: numberInput("Kuota akun owner", 1),
   sort_order: z.union([
     z.literal(""),
@@ -77,7 +76,6 @@ export const demoPlanFormSchema = z.object({
   planType: z.string().max(48, "Jenis paket maksimal 48 karakter."),
   months: numberInput("Durasi", 1, 120),
   price: numberInput("Harga total", 0),
-  devices: numberInput("Batas perangkat", 1),
   users: numberInput("Batas user", 1),
   order: numberInput("Urutan", 1),
   enabled: z.enum(["yes", "no"], { error: "Pilih status." }),

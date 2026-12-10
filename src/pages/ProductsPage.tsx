@@ -62,8 +62,7 @@ const planColumns: ColumnDef<PlanListItem>[] = [
       </div>
     ),
   },
-  { accessorKey: "device_limit", header: "Perangkat" },
-  { accessorKey: "user_limit", header: "Akun Owner" },
+  { accessorKey: "user_limit", header: "Kuota Akun" },
   {
     id: "sold",
     header: "Lisensi Aktif / Total",
@@ -134,8 +133,7 @@ function PlanCard({ plan, open }: { plan: PlanListItem; open: () => void }) {
     .map((feature) => feature.trim())
     .filter(Boolean);
   const included = [
-    rupiah.format(plan.device_limit) + " perangkat",
-    rupiah.format(plan.user_limit) + " akun owner",
+    rupiah.format(plan.user_limit) + " kuota akun",
     ...features,
   ];
 

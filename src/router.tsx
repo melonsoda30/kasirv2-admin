@@ -62,7 +62,6 @@ const products = createRoute({
   path: paths.products,
   component: lazyRouteComponent(() => import('./pages/ProductsPage')),
 })
-const devices = createRoute({ getParentRoute: () => admin, path: paths.devices, component: lazyRouteComponent(() => import('./pages/DevicesPage')) })
 const profile = createRoute({
   getParentRoute: () => admin,
   path: paths.profile,
@@ -76,7 +75,7 @@ const admins = createRoute({
 const notFound = createRoute({ getParentRoute: () => admin, path: '$', component: NotFoundPage })
 
 export const router = createRouter({
-  routeTree: root.addChildren([login, admin.addChildren([index, dashboard, licenses, customers, customerDetail, products, devices, profile, admins, notFound])]),
+  routeTree: root.addChildren([login, admin.addChildren([index, dashboard, licenses, customers, customerDetail, products, profile, admins, notFound])]),
   trailingSlash: 'never',
   defaultPendingComponent: RouteSkeleton,
   defaultPendingMs: 250,

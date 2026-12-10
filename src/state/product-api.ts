@@ -22,7 +22,6 @@ export type ProductPlan = {
   price_text?: string
   billing_cycle: 'monthly' | 'yearly'
   duration_months?: number | null
-  device_limit: number
   user_limit: number
   features: string[] | string | null
   badge: string | null

@@ -60,15 +60,6 @@ const licenseColumns: ColumnDef<CustomerLicense>[] = [
     ),
   },
   {
-    id: "devices",
-    header: "Perangkat",
-    cell: ({ row: { original } }) => (
-      <span className="whitespace-nowrap tabular-nums">
-        {original.device_used} / {original.device_limit}
-      </span>
-    ),
-  },
-  {
     id: "expires",
     header: "Berlaku Sampai",
     accessorFn: (license) => formatDate(license.expires_at),
