@@ -240,6 +240,15 @@ export default function LicensesPage() {
         </>
       ),
     },
+    {
+      id: "company_name",
+      header: "Customer",
+      cell: ({ row: { original: license } }) => (
+        <>
+          <div>{license.company_name || "—"}</div>
+        </>
+      ),
+    },
 
     {
       id: "product",
