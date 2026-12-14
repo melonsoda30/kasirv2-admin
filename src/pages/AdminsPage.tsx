@@ -128,9 +128,9 @@ export default function AdminsPage() {
           </Button>
         )}
       </PageHeading>
-      {loading && (
+      {profile.isPending && (
         <div
-          className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4"
+          className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4"
           role="status"
         >
           <span className="sr-only">Memuat daftar admin</span>
@@ -158,11 +158,14 @@ export default function AdminsPage() {
           Daftar admin hanya tersedia untuk pemilik.
         </p>
       )}
-      {isOwner && !error && accounts.data && (
+      {isOwner && !error && (
         <Table
-          data={accounts.data}
+          data={accounts.data ?? []}
           columns={columns}
           getRowId={(account) => account.id}
+          loading={accounts.isPending}
+          loadingRows={3}
+          loadingLabel="Memuat daftar admin"
           emptyMessage="Belum ada akun admin."
         />
       )}

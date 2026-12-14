@@ -1,23 +1,11 @@
-import { Link, useMatchRoute } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { SidebarAccount } from './SidebarAccount'
-import type { LucideIcon } from 'lucide-react'
+import { SidebarLink } from './SidebarLink'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from './ui/sidebar'
 import { useSidebar } from './ui/sidebar-context'
 import { navigation } from '../navigation'
-import { paths, type MenuPath } from '../routes'
+import { paths } from '../routes'
 import type { AdminIdentity } from '../state/auth-session'
-
-function SidebarLink({ to, label, icon: MenuIcon }: { to: MenuPath; label: string; icon: LucideIcon }) {
-  const matchRoute = useMatchRoute()
-  const active = !!matchRoute({ to, fuzzy: to === paths.customers, includeSearch: false })
-  const { setOpenMobile } = useSidebar()
-
-  return <SidebarMenuButton asChild isActive={active} tooltip={label}>
-    <Link to={to} aria-label={label} activeOptions={{ exact: to !== paths.customers, includeSearch: false }} onClick={() => setOpenMobile(false)}>
-      <MenuIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span className="group-data-[collapsible=icon]:hidden">{label}</span>
-    </Link>
-  </SidebarMenuButton>
-}
 
 export function AppSidebar({ admin, isOwner, onProfile, onChangePassword, onSignOut }: {
   admin: AdminIdentity
@@ -30,7 +18,7 @@ export function AppSidebar({ admin, isOwner, onProfile, onChangePassword, onSign
 
   return <Sidebar collapsible="icon">
     <SidebarHeader className="p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
-      <Link className="flex w-fit items-center gap-2.5 text-base font-bold text-white" to={paths.dashboard} aria-label="LicenseHub, Dashboard" onClick={() => setOpenMobile(false)}>
+      <Link className="flex w-fit items-center gap-2 text-base font-bold text-white" to={paths.dashboard} aria-label="LicenseHub, Dashboard" onClick={() => setOpenMobile(false)}>
         <span className="inline-grid size-8 place-items-center rounded-lg bg-blue-600 text-[15px] font-bold text-white">L</span><span className="group-data-[collapsible=icon]:hidden">LicenseHub</span>
       </Link>
     </SidebarHeader>

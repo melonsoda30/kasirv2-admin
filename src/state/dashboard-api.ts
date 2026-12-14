@@ -63,14 +63,26 @@ export const licensePlansQuery = queryOptions({
 type IssueLicenseInput = {
   customer_id: number
   plan_id: number
-  account_role: 'owner' | 'staff'
-  account_name: string
-  account_email: string
-  store_ref: string
+  auto_renew?: boolean
+  notes?: string
+  account_role?: 'owner' | 'staff'
+  store_ref?: string
+  account_ref?: string
+  account_name?: string
+  account_email?: string
+}
+
+type IssuedLicense = {
+  id: number
+  license_key: string
+  starts_at?: string
+  expires_at?: string
+  account_role?: 'owner' | 'staff'
+  store_ref?: string | null
 }
 
 export function issueLicense(body: IssueLicenseInput) {
-  return adminRequest<{ id: number; license_key: string }>('license', 'issue_license', { body })
+  return adminRequest<IssuedLicense>('license', 'issue_license', { body })
 }
 
 export { dashboardKey }

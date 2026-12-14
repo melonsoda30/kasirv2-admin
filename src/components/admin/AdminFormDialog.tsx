@@ -59,7 +59,7 @@ export function AdminFormDialog({
         id: validationToastId,
         toasterId,
         description: (
-          <ul className="grid gap-1">
+          <ul className="grid gap-2">
             {messages.map((message) => <li key={message}>{message}</li>)}
           </ul>
         ),
@@ -102,7 +102,7 @@ export function AdminFormDialog({
         }}
       >
         <Toaster id={toasterId} error={error} />
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-6 py-2">
           <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">{title}</DialogTitle>
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Tutup" onClick={close} disabled={pending}>
             <X aria-hidden="true" />
@@ -110,12 +110,12 @@ export function AdminFormDialog({
         </header>
         <span className="sr-only" role="status">{pending && "Memproses permintaan"}</span>
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={onSubmit} aria-busy={pending}>
-          <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain p-5 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-[5px] [&_label]:text-sm [&_label]:font-semibold [&_label]:text-slate-600 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:min-h-[38px] [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:w-full [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:min-w-0 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:rounded-lg [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:border [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:border-slate-300 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:bg-white [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:px-2.5 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:py-[7px] [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:font-normal [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:text-slate-900 [&_textarea]:resize-y [&_input[readonly]:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox])]:bg-slate-50">
+          <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain p-6 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-2 [&_label]:text-sm [&_label]:font-semibold [&_label]:text-slate-600 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:min-h-[38px] [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:w-full [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:min-w-0 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:rounded-lg [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:border [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:border-slate-300 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:bg-white [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:px-2 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:py-2 [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:font-normal [&_:is(input:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox]),textarea)]:text-slate-900 [&_textarea]:resize-y [&_input[readonly]:not([data-slot=combobox-input],[aria-hidden=true],[type=checkbox])]:bg-slate-50">
             {children}
           </div>
-          <footer className="flex shrink-0 flex-wrap items-center gap-3 border-t border-slate-200 px-5 py-3.5">
+          <footer className="flex shrink-0 flex-wrap items-center gap-4 border-t border-slate-200 px-6 py-4">
             {footerStart}
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex items-center gap-4">
               <Button variant="outline" type="button" onClick={close} disabled={pending}>{submit ? "Batal" : "Tutup"}</Button>
               {submit && (
                 <form.Subscribe selector={(state) => state.isSubmitting}>

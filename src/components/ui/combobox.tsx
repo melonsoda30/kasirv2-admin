@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 type ComboboxOption = {
   value: string;
   label: string;
+  badge?: string;
 };
 
 function sameOption(item: ComboboxOption, selected: ComboboxOption) {
@@ -71,7 +72,7 @@ export function Combobox({
           id={id}
           data-slot="combobox-input"
           placeholder={placeholder}
-          className="w-0 min-w-0 flex-1 self-stretch rounded-lg bg-transparent py-1.5 pr-8 pl-3 text-sm outline-none disabled:cursor-not-allowed"
+          className="w-0 min-w-0 flex-1 self-stretch rounded-lg bg-transparent py-2 pr-8 pl-4 text-sm outline-none disabled:cursor-not-allowed"
         />
         <ComboboxPrimitive.Trigger
           aria-label="Tampilkan pilihan"
@@ -86,17 +87,24 @@ export function Combobox({
             data-slot="combobox-content"
             className="w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-lg border border-slate-200 bg-white text-sm text-slate-900 shadow-lg"
           >
-            <ComboboxPrimitive.Empty className="px-3 py-2 text-slate-500 empty:p-0">
+            <ComboboxPrimitive.Empty className="px-4 py-2 text-slate-500 empty:p-0">
               Tidak ada pilihan yang cocok.
             </ComboboxPrimitive.Empty>
-            <ComboboxPrimitive.List className="max-h-[min(16rem,var(--available-height))] overflow-y-auto p-1 empty:p-0">
+            <ComboboxPrimitive.List className="max-h-[min(16rem,var(--available-height))] overflow-y-auto p-2 empty:p-0">
               {(option: ComboboxOption) => (
                 <ComboboxPrimitive.Item
                   key={option.value}
                   value={option}
-                  className="grid cursor-default grid-cols-[minmax(0,1fr)_1rem] items-center gap-2 rounded-md px-2 py-1.5 outline-none data-highlighted:bg-slate-100"
+                  className="grid cursor-default grid-cols-[minmax(0,1fr)_1rem] items-center gap-2 rounded-md px-2 py-2 outline-none data-highlighted:bg-slate-100"
                 >
-                  <span>{option.label}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate">{option.label}</span>
+                    {option.badge && (
+                      <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-blue-50 px-2 text-xs font-medium text-blue-700">
+                        {option.badge}
+                      </span>
+                    )}
+                  </span>
                   <ComboboxPrimitive.ItemIndicator>
                     <Check className="size-4" aria-hidden="true" />
                   </ComboboxPrimitive.ItemIndicator>

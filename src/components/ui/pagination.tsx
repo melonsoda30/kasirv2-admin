@@ -32,7 +32,7 @@ export function Pagination({
     <nav data-slot="pagination" aria-label={label}>
       <ul
         data-slot="pagination-content"
-        className="flex flex-wrap items-center gap-1"
+        className="flex flex-wrap items-center gap-2"
       >
         <li>
           <Button

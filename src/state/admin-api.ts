@@ -116,3 +116,32 @@ export async function adminRequest<T, TMeta = { total_pages: number }, TSummary 
   }
   return response.data
 }
+
+export async function adminBlobRequest(
+  endpoint: AdminPath,
+  action: string,
+  { params, signal }: {
+    params?: Record<string, string>
+    signal?: AbortSignal
+  } = {},
+): Promise<{ blob: Blob; filename?: string }> {
+  const config: AxiosRequestConfig & AdminRequestContext = {
+    url: '/admin/' + endpoint + '.php',
+    method: 'GET',
+    params: { action, ...params },
+    responseType: 'blob',
+    headers: { Accept: '*/*' },
+    signal,
+    adminSessionVersion: getSessionVersion(),
+  }
+  const response = await adminClient.request<Blob>(config)
+  assertCurrentRequest(response.config as AdminRequestConfig)
+  const disposition = response.headers['content-disposition']
+  const match = typeof disposition === 'string'
+    ? disposition.match(/filename\*?=(?:UTF-8''|")?([^";\r\n"]+)/i)
+    : null
+  return {
+    blob: response.data,
+    filename: match ? decodeURIComponent(match[1]) : undefined,
+  }
+}

@@ -1,4 +1,4 @@
-﻿import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-table";
 import { cn } from "../ui/utils";
 import { Pagination } from "../ui/pagination";
+import { Skeleton } from "../ui/skeleton";
 import { rupiah } from "../../data";
 
 declare module "@tanstack/react-table" {
@@ -33,6 +34,9 @@ export function Table<TData>({
   columns,
   getRowId,
   pagination,
+  loading = false,
+  loadingRows = 5,
+  loadingLabel = "Memuat data",
   emptyMessage = "Tidak ada data yang cocok.",
   footer,
   className,
@@ -41,6 +45,9 @@ export function Table<TData>({
   columns: ColumnDef<TData>[];
   getRowId: (row: TData) => string;
   pagination?: TablePagination;
+  loading?: boolean;
+  loadingRows?: number;
+  loadingLabel?: string;
   emptyMessage?: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -69,6 +76,7 @@ export function Table<TData>({
     autoResetPageIndex: false,
   });
   const { rows } = table.getRowModel();
+  const visibleColumns = table.getVisibleLeafColumns();
   const pageCount = Math.max(1, table.getPageCount());
   const total = table.getRowCount();
   const { pageIndex, pageSize } = table.getState().pagination;
@@ -87,7 +95,7 @@ export function Table<TData>({
                     scope="col"
                     colSpan={header.colSpan}
                     className={cn(
-                      "sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-slate-600",
+                      "sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-4 py-2 text-left text-xs font-semibold whitespace-nowrap text-slate-600",
                       header.column.columnDef.meta?.headerClassName,
                     )}
                   >
@@ -102,43 +110,65 @@ export function Table<TData>({
               </tr>
             ))}
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="group hover:bg-slate-50">
-                {row.getVisibleCells().map((cell) => {
-                  const { cell: template, meta } = cell.column.columnDef;
-                  const context = cell.getContext();
-                  const { className, ...cellProps } =
-                    meta?.cellProps?.(context) ?? {};
-                  return (
+          <tbody aria-busy={loading || undefined}>
+            {loading ? (
+              Array.from({ length: loadingRows }, (_, rowIndex) => (
+                <tr key={rowIndex} className="group">
+                  {visibleColumns.map((column, colIndex) => (
                     <td
-                      key={cell.id}
-                      className={cn(
-                        "border-b border-slate-100 px-3 py-2.5 whitespace-nowrap group-last:border-b-0",
-                        className,
-                      )}
-                      {...cellProps}
+                      key={column.id}
+                      className="border-b border-slate-100 px-4 py-2 group-last:border-b-0"
                     >
-                      {flexRender(template, context)}
+                      {rowIndex === 0 && colIndex === 0 && (
+                        <span className="sr-only" role="status">
+                          {loadingLabel}
+                        </span>
+                      )}
+                      <Skeleton className="h-5 w-full" />
                     </td>
-                  );
-                })}
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={table.getVisibleLeafColumns().length}>
-                  <div className="grid justify-items-center gap-2.5 px-3 py-11 whitespace-normal text-slate-600">
-                    {emptyMessage}
-                  </div>
-                </td>
-              </tr>
+                  ))}
+                </tr>
+              ))
+            ) : (
+              <>
+                {rows.map((row) => (
+                  <tr key={row.id} className="group hover:bg-slate-50">
+                    {row.getVisibleCells().map((cell) => {
+                      const { cell: template, meta } = cell.column.columnDef;
+                      const context = cell.getContext();
+                      const { className, ...cellProps } =
+                        meta?.cellProps?.(context) ?? {};
+                      return (
+                        <td
+                          key={cell.id}
+                          className={cn(
+                            "border-b border-slate-100 px-4 py-2 whitespace-nowrap group-last:border-b-0",
+                            className,
+                          )}
+                          {...cellProps}
+                        >
+                          {flexRender(template, context)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={visibleColumns.length}>
+                      <div className="grid justify-items-center gap-2 px-4 py-12 whitespace-normal text-slate-600">
+                        {emptyMessage}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </>
             )}
           </tbody>
         </table>
       </div>
       {(footer || pagination) && (
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3.5 py-2 text-sm text-slate-500">
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2 text-sm text-slate-500">
           {footer ?? (
             <span>
               {rows.length > 0 &&

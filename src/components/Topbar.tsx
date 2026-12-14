@@ -52,7 +52,7 @@ export function Topbar({
   }, [popover, onPopoverChange]);
 
   return (
-    <header className="sticky top-0 z-[4] flex min-h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:px-6">
+    <header className="sticky top-0 z-[4] flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 md:px-6">
       <SidebarTrigger
         className="shrink-0"
         aria-label="Tampilkan atau ringkas menu navigasi"
@@ -79,7 +79,7 @@ export function Topbar({
         )}
       </nav>
       <div
-        className="ml-auto flex items-center gap-3 max-md:min-w-0 max-md:gap-[7px]"
+        className="ml-auto flex items-center gap-4 max-md:min-w-0 max-md:gap-2"
         ref={controls}
       >
         <div className="relative">
@@ -99,7 +99,7 @@ export function Topbar({
             {unread && <span />}
           </Button>
           {popover === "notifications" && (
-            <div className="absolute top-full right-0 z-10 mt-2 min-w-full rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-lg w-72 max-md:max-w-[80vw]">
+            <div className="absolute top-full right-0 z-10 mt-2 min-w-full rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg w-72 max-md:max-w-[80vw]">
               <h2 className="font-semibold">Notifikasi</h2>
               <Timeline items={[]} />
             </div>

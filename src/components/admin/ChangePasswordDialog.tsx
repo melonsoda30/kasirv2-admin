@@ -58,7 +58,12 @@ export function ChangePasswordDialog({ close }: { close: () => void }) {
       error={change.error ?? undefined}
     >
       <label>
-        Password saat ini
+        <span>
+          Password saat ini{" "}
+          <span className="text-red-600" aria-hidden="true">
+            *
+          </span>
+        </span>
         <input
           name="current_password"
           type="password"
@@ -68,7 +73,12 @@ export function ChangePasswordDialog({ close }: { close: () => void }) {
         />
       </label>
       <label>
-        Password baru
+        <span>
+          Password baru{" "}
+          <span className="text-red-600" aria-hidden="true">
+            *
+          </span>
+        </span>
         <input
           name="new_password"
           type="password"
@@ -79,7 +89,12 @@ export function ChangePasswordDialog({ close }: { close: () => void }) {
         />
       </label>
       <label>
-        Konfirmasi password baru
+        <span>
+          Konfirmasi password baru{" "}
+          <span className="text-red-600" aria-hidden="true">
+            *
+          </span>
+        </span>
         <input
           name="confirm_password"
           type="password"

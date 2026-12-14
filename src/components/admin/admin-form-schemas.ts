@@ -57,7 +57,7 @@ export const catalogPlanFormSchema = z.object({
   ),
   price: numberInput("Harga per akun", 0, Number.MAX_SAFE_INTEGER, false),
   duration_months: numberInput("Durasi", 1, 120),
-  user_limit: numberInput("Kuota akun owner", 1),
+  user_limit: numberInput("Kuota akun owner", 1).optional(),
   sort_order: z.union([
     z.literal(""),
     numberInput("Urutan tampil", Number.MIN_SAFE_INTEGER),
@@ -93,12 +93,20 @@ export const demoLicenseFormSchema = changePlanFormSchema.extend({
   email,
 });
 
-export const dashboardLicenseFormSchema = demoLicenseFormSchema
-  .extend({
+export const dashboardLicenseFormSchema = z
+  .object({
     customer_id: numberInput("pelanggan", 1),
     plan: numberInput("paket", 1),
-    account_role: z.enum(["owner", "staff"], { error: "Pilih Jenis akun." }),
-    store: z.string(),
+    account_role: z.enum(["owner", "staff"], { error: "Pilih jenis akun." }),
+    store: z.string().trim(),
+    account_ref: z.string().trim().max(100, "ID akun maksimal 100 karakter."),
+    account: z.string().trim().max(100, "Nama akun maksimal 100 karakter."),
+    email: z
+      .string()
+      .trim()
+      .pipe(z.literal("").or(email)),
+    auto_renew: z.literal("1").optional(),
+    notes: z.string().max(5000, "Catatan maksimal 5000 karakter."),
   })
   .refine(
     ({ account_role, store }) =>

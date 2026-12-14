@@ -4,6 +4,10 @@ import { AdminApiError, adminRequest } from './admin-api'
 import type { CustomerFilters } from './customer-filters'
 
 export const defaultCustomerPageSize = 25
+export const customersKey = ['admin', 'customers'] as const
+export const customerDetailKey = ['admin', 'customer-detail'] as const
+
+export type CustomerStatus = Exclude<CustomerStatusFilter, 'all'>
 
 export type Customer = {
   id: number
@@ -12,13 +16,42 @@ export type Customer = {
   pic_name: string | null
   email: string | null
   phone: string | null
+  npwp?: string | null
+  address?: string | null
   city: string | null
+  province?: string | null
   joined_at: string | null
-  status: Exclude<CustomerStatusFilter, 'all'>
+  status: CustomerStatus
+  notes?: string | null
   license_total: number
   license_active: number
+  license_pending?: number
+  staff_count?: number
   total_paid: number
   total_paid_text: string
+}
+
+export type SaveCustomerInput = {
+  id?: number
+  company_name: string
+  pic_name?: string
+  email?: string
+  phone?: string
+  npwp?: string
+  address?: string
+  city?: string
+  province?: string
+  joined_at?: string
+  status?: CustomerStatus
+  notes?: string
+}
+
+export function saveCustomer(body: SaveCustomerInput) {
+  return adminRequest<{ id: number; customer_code?: string }>('customer', 'save_customer', { body })
+}
+
+export function deleteCustomer(id: number) {
+  return adminRequest<unknown>('customer', 'delete_customer', { body: { id } })
 }
 
 type CustomerPageMeta = {
@@ -69,7 +102,7 @@ export type CustomerDetailData = {
 
 export function customerDetailQuery(id: number) {
   return queryOptions({
-    queryKey: ['admin', 'customer-detail', id] as const,
+    queryKey: [...customerDetailKey, id] as const,
     queryFn: async ({ signal }) => {
       const { data } = await adminRequest<CustomerDetailData>('customer', 'detail_customer', {
         params: { id: String(id) },
@@ -93,7 +126,7 @@ export function listCustomers(q: string, status: CustomerStatusFilter, page: num
 
 export function customersQuery({ q, status, page, pageSize }: CustomerFilters) {
   return queryOptions({
-    queryKey: ['admin', 'customers', q, status, page, pageSize] as const,
+    queryKey: [...customersKey, q, status, page, pageSize] as const,
     queryFn: async ({ signal }) => {
       const perPage = pageSize === 'all' ? 100 : pageSize
       async function loadPage(current: number) {

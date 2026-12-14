@@ -23,14 +23,14 @@ export function PlanDistribution({
   }));
 
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm p-5 min-h-0 md:min-h-[294px]">
+    <section className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm p-6 min-h-0 md:min-h-[294px]">
       <h2 className="text-base font-semibold">Distribusi Paket</h2>
-      <div className="my-3 grid justify-items-center gap-2">
+      <div className="my-4 grid justify-items-center gap-2">
         <PlanDonutChart slices={distribution} />
       </div>
       {distribution.length ? (
         <ul
-          className="grid list-none gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600 [&_li]:grid [&_li]:grid-cols-[9px_1fr_auto] [&_li]:items-center [&_li]:gap-2 [&_strong]:text-slate-900 [&_strong]:tabular-nums"
+          className="grid list-none gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 [&_li]:grid [&_li]:grid-cols-[9px_1fr_auto] [&_li]:items-center [&_li]:gap-2 [&_strong]:text-slate-900 [&_strong]:tabular-nums"
           aria-label="Jumlah lisensi per paket"
         >
           {distribution.map(({ key, name, value, swatch }) => (

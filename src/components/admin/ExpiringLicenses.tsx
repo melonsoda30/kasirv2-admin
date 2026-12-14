@@ -35,7 +35,7 @@ export function ExpiringLicenses({
       id: "expires",
       header: "Berlaku Sampai",
       cell: ({ row: { original: license } }) => (
-        <div className="grid justify-items-start gap-1">
+        <div className="grid justify-items-start gap-2">
           <span>{dateLabel(license.expires_at)}</span>
           <Badge
             status="expiring"
@@ -52,11 +52,11 @@ export function ExpiringLicenses({
       id: "actions",
       header: "Aksi",
       cell: ({ row: { original: license } }) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
-            className="min-h-8 px-2.5 py-1 text-xs"
+            className="min-h-8 px-2 py-0 text-xs"
             // onClick={() => onRenew(license)}
             aria-label={"Perpanjang lisensi " + license.company_name}
           >
@@ -78,7 +78,7 @@ export function ExpiringLicenses({
   ];
   return (
     <section className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="mb-4 p-4 flex items-center justify-between gap-3 flex-wrap ">
+      <div className="mb-4 p-4 flex items-center justify-between gap-4 flex-wrap ">
         <div>
           <h2 className="text-base font-semibold">Lisensi Segera Berakhir</h2>
           <p className="text-sm text-slate-500">

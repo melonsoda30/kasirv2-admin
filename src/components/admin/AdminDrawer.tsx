@@ -166,7 +166,7 @@ export function AdminDrawer({
       >
         {enabled.length ? (
           <>
-            <div className="grid gap-1">
+            <div className="grid gap-2">
               <label htmlFor="demo-customer">Pelanggan</label>
               <Combobox
                 id="demo-customer"
@@ -196,7 +196,7 @@ export function AdminDrawer({
               Email akun
               <input name="email" type="email" required />
             </label>
-            <div className="grid gap-1">
+            <div className="grid gap-2">
               <label htmlFor="demo-plan">Paket</label>
               <Combobox
                 id="demo-plan"
@@ -301,7 +301,7 @@ export function AdminDrawer({
             </small>
           )}
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <label>
             Durasi (bulan)
             <input
@@ -348,7 +348,7 @@ export function AdminDrawer({
           Badge
           <input name="badge" defaultValue={existingPlan?.badge} />
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <label>
             Urutan
             <input
@@ -362,7 +362,7 @@ export function AdminDrawer({
               }
             />
           </label>
-          <div className="grid gap-1">
+          <div className="grid gap-2">
             <label htmlFor="edit-plan-status">Status</label>
             <Combobox
               id="edit-plan-status"
@@ -385,7 +385,7 @@ export function AdminDrawer({
     const history = data.invoices.filter((invoice) => invoice.key === row.key);
     return (
       <Drawer title="Detail Lisensi" close={close}>
-        <div className="flex items-center gap-2.5 [&_strong]:text-base">
+        <div className="flex items-center gap-2 [&_strong]:text-base">
           <strong className="font-mono text-xs">{row.key}</strong>
           <Button
             type="button"
@@ -400,7 +400,7 @@ export function AdminDrawer({
         <div>
           <Badge status={row.status} label={row.statusLabel} />
         </div>
-        <dl className="grid gap-2.5 [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-2 [&_dt]:text-slate-500 [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-right [&_dd]:font-semibold">
+        <dl className="grid gap-2 [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-2 [&_dt]:text-slate-500 [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-right [&_dd]:font-semibold">
           <div>
             <dt>Akun</dt>
             <dd>
@@ -432,7 +432,7 @@ export function AdminDrawer({
         </dl>
         <h2 className="text-base font-semibold">Riwayat Tagihan</h2>
         {history.length ? (
-          <ul className="grid list-none gap-2 p-0 [&_li]:grid [&_li]:gap-1 [&_li]:rounded-lg [&_li]:border [&_li]:border-slate-200 [&_li]:p-2.5">
+          <ul className="grid list-none gap-2 p-0 [&_li]:grid [&_li]:gap-2 [&_li]:rounded-lg [&_li]:border [&_li]:border-slate-200 [&_li]:p-2">
             {history.map((invoice) => (
               <li key={invoice.id}>
                 <button
@@ -471,7 +471,7 @@ export function AdminDrawer({
             label={invoice.paid ? "Lunas" : statuses.pending}
           />
         </div>
-        <dl className="grid gap-2.5 [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-2 [&_dt]:text-slate-500 [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-right [&_dd]:font-semibold">
+        <dl className="grid gap-2 [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-2 [&_dt]:text-slate-500 [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-right [&_dd]:font-semibold">
           <div>
             <dt>Lisensi</dt>
             <dd className="font-mono text-xs">{invoice.key}</dd>
@@ -641,7 +641,7 @@ export function AdminDrawer({
         </p>
         {type === "change" &&
           (canSubmit ? (
-            <div className="grid gap-1">
+            <div className="grid gap-2">
               <label htmlFor="change-plan">Paket baru</label>
               <Combobox
                 id="change-plan"

@@ -1,4 +1,4 @@
-﻿import { Button } from "../components/ui/button";
+import { Button } from "../components/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import { BouncingDots } from "../components/ui/bouncing-dots";
 import { ErrorToast } from "../components/ui/sonner";
@@ -59,9 +59,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-slate-50 p-5">
+    <main className="grid min-h-svh place-items-center bg-slate-50 p-6">
       <section className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="login-heading">
-        <h1 id="login-heading" className="mb-5 text-xl font-semibold">Masuk ke LicenseHub</h1>
+        <h1 id="login-heading" className="mb-6 text-xl font-semibold">Masuk ke LicenseHub</h1>
         <ErrorToast error={error ?? sessionMessage} />
         <span className="sr-only" role="status">{isPending && "Sedang masuk"}</span>
         <form
@@ -70,10 +70,15 @@ export default function LoginPage() {
           onSubmit={submit}
           aria-busy={isPending}
         >
-          <label className="grid gap-1.5 font-medium" htmlFor="login-username">
-            Username
+          <label className="grid gap-2 font-medium" htmlFor="login-username">
+            <span>
+              Username{" "}
+              <span className="text-red-600" aria-hidden="true">
+                *
+              </span>
+            </span>
             <input
-              className="h-10 rounded-md border border-slate-300 px-3 font-normal focus-visible:outline-2 focus-visible:outline-blue-600"
+              className="h-10 rounded-md border border-slate-300 px-4 font-normal focus-visible:outline-2 focus-visible:outline-blue-600"
               id="login-username"
               name="username"
               autoComplete="username"
@@ -83,11 +88,16 @@ export default function LoginPage() {
               required
             />
           </label>
-          <div className="grid gap-1.5">
-            <label className="font-medium" htmlFor="login-password">Kata sandi</label>
+          <div className="grid gap-2">
+            <label className="font-medium" htmlFor="login-password">
+              Kata sandi{" "}
+              <span className="text-red-600" aria-hidden="true">
+                *
+              </span>
+            </label>
             <div className="relative">
               <input
-                className="h-10 w-full rounded-md border border-slate-300 pr-11 pl-3 focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="h-10 w-full rounded-md border border-slate-300 pr-10 pl-4 focus-visible:outline-2 focus-visible:outline-blue-600"
                 id="login-password"
                 name="password"
                 type={showPassword ? "text" : "password"}

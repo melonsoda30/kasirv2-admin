@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   getRouteApi,
   Link,
@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
-  Copy,
+  Download,
   EllipsisVertical,
   Eye,
   Pencil,
@@ -16,14 +16,15 @@ import {
   RefreshCw,
   Shield,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   Badge,
-  Drawer,
   PageHeading,
   SearchInput,
   Table,
 } from "../components/admin";
 import { IssueDashboardLicense } from "../components/admin/DashboardLicenseDialogs";
+import { LicenseDetailDrawer } from "../components/admin/LicenseDetailDrawer";
 import {
   LicenseActionDialog,
   type LicenseMutationAction,
@@ -43,7 +44,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
-import { Skeleton } from "../components/ui/skeleton";
 import { ErrorToast } from "../components/ui/sonner";
 import { dateLabel, rupiah, statuses } from "../data";
 import { licenseRoleFilters, statusFilters } from "../licenses";
@@ -51,6 +51,7 @@ import { adminRouteIds, paths } from "../routes";
 import { useAdminOutlet } from "../state/admin-outlet";
 import {
   defaultLicensePageSize,
+  exportLicensesCsv,
   licensesQuery,
   type LicenseListItem,
 } from "../state/license-api";
@@ -66,82 +67,10 @@ function expiry(license: LicenseListItem) {
   return license.status === "pending" ? null : license.expires_at;
 }
 
-function licenseDate(value: string | null) {
+function licenseDate(value: string | null | undefined) {
   return value ? dateLabel(value.slice(0, 10)) : "—";
 }
 
-function LicenseDetails({
-  license,
-  close,
-  copy,
-}: {
-  license: LicenseListItem;
-  close: () => void;
-  copy: (value: string, source?: HTMLElement) => void;
-}) {
-  const fields = [
-    [
-      "Akun",
-      [license.account_name, license.account_role_label]
-        .filter(Boolean)
-        .join(" · "),
-    ],
-    ["Email akun", license.account_email],
-    ["ID akun", license.account_ref],
-    [
-      "Pelanggan",
-      [license.company_name, license.customer_code].filter(Boolean).join(" · "),
-    ],
-    ["Email pelanggan", license.customer_email],
-    ["Produk", license.product],
-    ["Paket", [license.plan, license.plan_code].filter(Boolean).join(" · ")],
-    ["Kuota akun", license.user_limit],
-    [
-      "Mulai berlaku",
-      license.status === "pending" ? "—" : licenseDate(license.starts_at),
-    ],
-    ["Berlaku sampai", licenseDate(expiry(license))],
-    ["Perpanjangan otomatis", license.auto_renew ? "Ya" : "Tidak"],
-  ] as const;
-
-  return (
-    <Drawer title="Detail Lisensi" close={close}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-sm font-semibold">
-          {license.license_key}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          type="button"
-          aria-label="Salin kode lisensi"
-          onClick={(event) => copy(license.license_key, event.currentTarget)}
-        >
-          <Copy aria-hidden="true" />
-        </Button>
-        <Badge
-          status={license.status}
-          label={license.status_label || statuses[license.status]}
-        />
-      </div>
-      <dl className="grid gap-2.5 text-sm">
-        {fields.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3">
-            <dt className="text-slate-500">{label}</dt>
-            <dd className="min-w-0 text-right font-medium wrap-anywhere">
-              {value || value === 0 ? value : "—"}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {license.status === "pending" && (
-        <p className="text-sm text-slate-600">
-          Akun menunggu pelunasan tagihan dan belum aktif.
-        </p>
-      )}
-    </Drawer>
-  );
-}
 export default function LicensesPage() {
   const { copy } = useAdminOutlet();
   const { admin } = adminRoute.useRouteContext();
@@ -161,6 +90,25 @@ export default function LicensesPage() {
   const { id } = disclosure;
   const { data, meta, summary } = result.data ?? {};
   const status = search.status ?? "all";
+  const exportCsv = useMutation({
+    mutationFn: () => exportLicensesCsv(status),
+    onSuccess: ({ blob, filename }) => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename || "lisensi.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success("File CSV lisensi berhasil diunduh.");
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error ? error.message : "Ekspor CSV gagal.",
+      );
+    },
+  });
   const page = search.page ?? 1;
   const pageSize = search.per_page ?? defaultLicensePageSize;
   const lastPage = Math.max(1, meta?.total_pages ?? page);
@@ -221,54 +169,47 @@ export default function LicensesPage() {
     {
       id: "account",
       header: "Akun",
-      cell: ({ row: { original: license } }) => (
-        <Link
-          className="group/account inline-block text-left"
-          to={paths.customerDetail}
-          params={{ id: String(license.customer_id) }}
-        >
-          {license.account_name}
-        </Link>
-      ),
+      cell: ({ row: { original: license } }) =>
+        license.customer_id ? (
+          <Link
+            className="group/account inline-block text-left"
+            to={paths.customerDetail}
+            params={{ id: String(license.customer_id) }}
+          >
+            {license.account_name || "—"}
+          </Link>
+        ) : (
+          <span>{license.account_name || "—"}</span>
+        ),
     },
     {
       id: "role",
       header: "Jenis Akun",
       cell: ({ row: { original: license } }) => (
-        <>
-          <div>{license.account_role_label || "—"}</div>
-        </>
+        <div>{license.account_role_label || "—"}</div>
       ),
     },
     {
       id: "company_name",
       header: "Customer",
       cell: ({ row: { original: license } }) => (
-        <>
-          <div>{license.company_name || "—"}</div>
-        </>
+        <div>{license.company_name || "—"}</div>
       ),
     },
-
     {
       id: "product",
-      header: "produk",
+      header: "Produk",
       cell: ({ row: { original: license } }) => (
-        <>
-          <div>{license.product || "—"}</div>
-        </>
+        <div>{license.product || "—"}</div>
       ),
     },
     {
       id: "plan",
       header: "Paket",
       cell: ({ row: { original: license } }) => (
-        <>
-          <div>{license.plan || "—"}</div>
-        </>
+        <div>{license.plan || "—"}</div>
       ),
     },
-
     {
       id: "expires",
       header: "Berlaku Sampai",
@@ -341,6 +282,14 @@ export default function LicensesPage() {
         subtitle="Kelola seluruh lisensi yang pernah diterbitkan ke pelanggan"
       >
         <FilterTrigger {...disclosure} />
+        <Button
+          type="button"
+          variant="outline"
+          disabled={exportCsv.isPending}
+          onClick={() => exportCsv.mutate()}
+        >
+          <Download aria-hidden="true" /> Ekspor CSV
+        </Button>
         <Button onClick={() => setIssueOpen(true)}>
           <Plus aria-hidden="true" /> Terbitkan Lisensi
         </Button>
@@ -449,7 +398,7 @@ export default function LicensesPage() {
       <div
         role="group"
         aria-label="Status lisensi"
-        className="mb-3 flex flex-wrap gap-2"
+        className="mb-4 flex flex-wrap gap-2"
       >
         {statusFilters.map(([key, label]) => (
           <Button
@@ -465,7 +414,7 @@ export default function LicensesPage() {
           >
             {label}
             {summary?.[key] !== undefined && (
-              <span className="rounded-full bg-slate-500/15 px-1.5 text-xs tabular-nums">
+              <span className="rounded-full bg-slate-500/15 px-2 text-xs tabular-nums">
                 {rupiah.format(summary[key])}
               </span>
             )}
@@ -473,19 +422,8 @@ export default function LicensesPage() {
         ))}
       </div>
 
-      {loading && (
-        <div
-          role="status"
-          className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4"
-        >
-          <span className="sr-only">Memuat daftar lisensi</span>
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-9 w-full" />
-          ))}
-        </div>
-      )}
       {result.isError && (
-        <div className="mb-3">
+        <div className="mb-4">
           <ErrorToast
             error={result.error}
             title="Daftar lisensi gagal dimuat."
@@ -499,23 +437,25 @@ export default function LicensesPage() {
           </Button>
         </div>
       )}
-      {!loading && data && meta && (
+      {!result.isError && (
         <Table
-          data={data}
+          data={data ?? []}
           columns={columns}
           getRowId={(license) => String(license.id)}
+          loading={loading}
+          loadingLabel="Memuat daftar lisensi"
           emptyMessage="Lisensi tidak ditemukan."
           pagination={{
-            pageIndex: meta.page - 1,
-            pageSize: meta.per_page,
-            rowCount: meta.total,
+            pageIndex: (meta?.page ?? page) - 1,
+            pageSize: meta?.per_page ?? pageSize,
+            rowCount: meta?.total ?? 0,
             label: "Halaman lisensi",
             onPageChange: (next) =>
               updateSearch({ page: next === 1 ? undefined : next }),
           }}
           footer={
             <span>
-              {data.length
+              {data?.length && meta
                 ? "Menampilkan " +
                   rupiah.format((meta.page - 1) * meta.per_page + 1) +
                   "–" +
@@ -523,13 +463,16 @@ export default function LicensesPage() {
                   " dari " +
                   rupiah.format(meta.total) +
                   " lisensi"
-                : "0 lisensi"}
+                : loading
+                  ? "Memuat lisensi…"
+                  : "0 lisensi"}
             </span>
           }
         />
       )}
       {selected?.action === "detail" && (
-        <LicenseDetails
+        <LicenseDetailDrawer
+          key={selected.license.id}
           license={selected.license}
           close={() => setSelected(undefined)}
           copy={copy}

@@ -23,9 +23,9 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeading title="Profil" subtitle="Informasi akun admin yang sedang digunakan" />
-      <section className="max-w-3xl rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         {profile.isPending && (
-          <div className="grid gap-3" role="status">
+          <div className="grid gap-4" role="status">
             <span className="sr-only">Memuat profil admin</span>
             <Skeleton className="h-7 w-48" />
             <Skeleton className="h-5 w-full max-w-xs" />
@@ -41,11 +41,11 @@ export default function ProfilePage() {
           </>
         )}
         {!profile.isError && admin && (
-          <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+          <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
             {fields.map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-sm text-slate-500">{label}</dt>
-                <dd className="mt-0.5 font-medium wrap-anywhere">{value || "—"}</dd>
+                <dd className="mt-0 font-medium wrap-anywhere">{value || "—"}</dd>
               </div>
             ))}
           </dl>

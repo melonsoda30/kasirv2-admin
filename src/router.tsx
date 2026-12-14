@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from '@tanstack/react-router'
 import NotFoundPage from './pages/NotFoundPage'
-import { LoginSkeleton, RouteSkeleton } from './components/RouteSkeleton'
+import { LoginSkeleton } from './components/LoginSkeleton'
+import { RouteSkeleton } from './components/RouteSkeleton'
 import { searchText, validateLicenseSearch } from './state/route-search'
 import { adminRouteId, paths } from './routes'
 import { checkAdminSession } from './state/auth-session'

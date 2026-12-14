@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import type { LicenseFilter, LicenseRoleFilter } from '../licenses'
-import { AdminApiError, adminRequest } from './admin-api'
+import { AdminApiError, adminBlobRequest, adminRequest } from './admin-api'
 import type { LicenseSearch } from './route-search'
 
 export const licenseListKey = ['admin', 'licenses'] as const
@@ -15,7 +15,6 @@ export type LicenseListItem = {
   billing_cycle: string
   product: string
   product_id?: number | null
-  user_limit: number
   starts_at: string | null
   expires_at: string | null
   auto_renew: boolean
@@ -25,6 +24,7 @@ export type LicenseListItem = {
   status_label: string
   account_role: Exclude<LicenseRoleFilter, 'all'>
   account_role_label: string
+  store_ref?: string | null
   account_ref: string | null
   account_name: string | null
   account_email: string | null
@@ -34,6 +34,79 @@ export type LicenseListItem = {
   customer_email: string | null
 }
 
+export type LicenseDetailRecord = LicenseListItem & {
+  price?: number | null
+  price_text?: string | null
+  notes?: string | null
+  last_renewed_at?: string | null
+}
+
+export type LicenseDetailPayment = {
+  id: number
+  invoice_no: string
+  amount: number
+  amount_text?: string | null
+  method: string | null
+  status: string
+  period_start: string | null
+  period_end: string | null
+  paid_at: string | null
+  gateway?: string | null
+  gateway_status?: string | null
+  payment_url?: string | null
+  expires_at?: string | null
+}
+
+export type LicenseDetailActivity = {
+  id: number
+  title: string
+  detail: string | null
+  actor_name: string | null
+  created_at: string
+}
+
+export type LicenseStoreAccount = {
+  id: number
+  license_key: string
+  account_name: string | null
+  account_email?: string | null
+  account_role: Exclude<LicenseRoleFilter, 'all'>
+  account_role_label: string
+  plan?: string | null
+  expires_at: string | null
+  status: Exclude<LicenseFilter, 'all'>
+  status_label: string
+}
+
+export type LicenseDetailData = {
+  license: LicenseDetailRecord
+  payments: LicenseDetailPayment[]
+  activity: LicenseDetailActivity[]
+  accounts: LicenseStoreAccount[]
+}
+
+export function licenseDetailQuery(id: number) {
+  return queryOptions({
+    queryKey: [...licenseListKey, 'detail', id] as const,
+    queryFn: async ({ signal }) => {
+      const { data } = await adminRequest<LicenseDetailData>('license', 'detail_license', {
+        params: { id: String(id) },
+        signal,
+      })
+      if (!data?.license) {
+        throw new AdminApiError('Respons detail lisensi tidak lengkap.')
+      }
+      return {
+        license: data.license,
+        payments: Array.isArray(data.payments) ? data.payments : [],
+        activity: Array.isArray(data.activity) ? data.activity : [],
+        accounts: Array.isArray(data.accounts) ? data.accounts : [],
+      }
+    },
+    staleTime: 30_000,
+  })
+}
+
 export type ManualLicenseStatus = 'active' | 'suspended' | 'revoked'
 
 export const licensePaymentMethods = ['transfer', 'va', 'qris', 'card', 'manual'] as const
@@ -41,7 +114,6 @@ export const licensePaymentMethods = ['transfer', 'va', 'qris', 'card', 'manual'
 type UpdateLicenseInput = {
   id: number
   plan_id?: number
-  user_limit?: number
   auto_renew?: boolean
   notes?: string
 }
@@ -125,14 +197,9 @@ export function licensesQuery(search: LicenseSearch) {
   })
 }
 
-export async function listLicensesForExport(search: LicenseSearch, signal: AbortSignal) {
-  const params = licenseParams({ ...search, page: 1, per_page: 100 })
-  const { data, meta } = await listLicenses(params, signal)
-  const licenses = new Map(data.map((row) => [row.id, row]))
-  for (let page = 2; page <= meta.total_pages; page += 1) {
-    const next = await listLicenses({ ...params, page: String(page) }, signal)
-    if (next.meta.page !== page || !next.data.length) break
-    for (const row of next.data) licenses.set(row.id, row)
-  }
-  return [...licenses.values()]
+export function exportLicensesCsv(status: LicenseFilter = 'all', signal?: AbortSignal) {
+  return adminBlobRequest('license', 'export_csv', {
+    params: { status },
+    signal,
+  })
 }

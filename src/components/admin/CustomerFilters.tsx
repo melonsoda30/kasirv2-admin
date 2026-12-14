@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { customerStatusLabels, isCustomerStatusFilter } from "../../customers";
 import {
   customerPageSizes,
@@ -5,6 +6,7 @@ import {
   type CustomerFilters as Filters,
   type CustomerPageSize,
 } from "../../state/customer-filters";
+import { Button } from "../ui/button";
 import { Combobox } from "../ui/combobox";
 import { FilterContent, FilterField, FilterTrigger } from "./Filter";
 import { PageHeading } from "./PageHeading";
@@ -24,9 +26,11 @@ const pageSizeOptions = customerPageSizes.map((size) => ({
 export function CustomerFilters({
   filters,
   onChange,
+  onAdd,
 }: {
   filters: Filters;
   onChange: (changes: Partial<Omit<Filters, "page">>) => void;
+  onAdd: () => void;
 }) {
   const disclosure = useFilterDisclosure();
   const { id, open } = disclosure;
@@ -36,6 +40,9 @@ export function CustomerFilters({
     <>
       <PageHeading title="Pelanggan">
         <FilterTrigger {...disclosure} />
+        <Button type="button" onClick={onAdd}>
+          <Plus aria-hidden="true" /> Tambah Pelanggan
+        </Button>
       </PageHeading>
       <FilterContent
         id={id}
