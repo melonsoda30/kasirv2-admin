@@ -2,7 +2,7 @@ import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirec
 import NotFoundPage from './pages/NotFoundPage'
 import { LoginSkeleton } from './components/LoginSkeleton'
 import { RouteSkeleton } from './components/RouteSkeleton'
-import { searchText, validateLicenseSearch } from './state/route-search'
+import { searchText, validateLicenseSearch, validatePaymentSearch } from './state/route-search'
 import { adminRouteId, paths } from './routes'
 import { checkAdminSession } from './state/auth-session'
 
@@ -48,6 +48,12 @@ const licenses = createRoute({
   validateSearch: validateLicenseSearch,
   component: lazyRouteComponent(() => import('./pages/LicensesPage')),
 })
+const payments = createRoute({
+  getParentRoute: () => admin,
+  path: paths.payments,
+  validateSearch: validatePaymentSearch,
+  component: lazyRouteComponent(() => import('./pages/PaymentsPage')),
+})
 const customers = createRoute({
   getParentRoute: () => admin,
   path: paths.customers,
@@ -76,7 +82,7 @@ const admins = createRoute({
 const notFound = createRoute({ getParentRoute: () => admin, path: '$', component: NotFoundPage })
 
 export const router = createRouter({
-  routeTree: root.addChildren([login, admin.addChildren([index, dashboard, licenses, customers, customerDetail, products, profile, admins, notFound])]),
+  routeTree: root.addChildren([login, admin.addChildren([index, dashboard, licenses, payments, customers, customerDetail, products, profile, admins, notFound])]),
   trailingSlash: 'never',
   defaultPendingComponent: RouteSkeleton,
   defaultPendingMs: 250,

@@ -2,6 +2,7 @@ export const paths = {
   login: '/login',
   dashboard: '/dashboard',
   licenses: '/lisensi',
+  payments: '/pembayaran',
   customers: '/pelanggan',
   customerDetail: '/pelanggan/$id',
   products: '/produk',
@@ -15,6 +16,7 @@ export const adminRouteId = '_admin'
 export const adminRouteIds = {
   layout: '/_admin',
   licenses: '/_admin/lisensi',
+  payments: '/_admin/pembayaran',
   customers: '/_admin/pelanggan',
   customerDetail: '/_admin/pelanggan/$id',
 } as const

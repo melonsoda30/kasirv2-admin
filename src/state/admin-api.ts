@@ -2,7 +2,7 @@ import axios, { CanceledError, type AxiosRequestConfig, type InternalAxiosReques
 import { createApiClient } from './api-client'
 import { discardAdminSession, getAdminAccessToken, getSessionVersion } from './auth-session'
 
-type AdminPath = 'dashboard' | 'customer' | 'product' | 'license' | 'settings'
+type AdminPath = 'dashboard' | 'customer' | 'product' | 'license' | 'payment' | 'settings'
 
 export class AdminApiError extends Error {
   constructor(message: string, status?: number) {
