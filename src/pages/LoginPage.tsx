@@ -11,6 +11,7 @@ import { loginDestination } from "../state/auth-redirect";
 import { signIn } from "../state/auth-session";
 
 export default function LoginPage() {
+  console.log('GITHUB ACTION TEST')
   const router = useRouter();
   const search = useSearch({ from: paths.login });
   const [showPassword, setShowPassword] = useState(false);
