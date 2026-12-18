@@ -1,0 +1,109 @@
+name: Deploy Staging (FTP)
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build Staging & Upload FTP
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build staging
+        run: npm run build-staging
+
+      - name: Upload dist to FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ secrets.FTP_PORT || 21 }}
+          local-dir: ./dist/
+          server-dir: /
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .well-known/**
+            API/**
+            cgi-bin/**
+            conn/**
+            .ftpquota
+            .htaccess
+            .user.ini
+            php.ini
+
+      - name: Send Discord notification
+        if: always()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          JOB_STATUS: ${{ job.status }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL secret is not set; skipping notification."
+            exit 0
+          fi
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          FIRST_LINE_MSG=$(printf '%s' "${COMMIT_MSG:-Manual workflow dispatch}" | head -n 1)
+
+          if [ "$JOB_STATUS" = "success" ]; then
+            TITLE="[KASIRV2 ADMIN] - ✅ Deploy Staging Berhasil"
+            COLOR=3066993
+          elif [ "$JOB_STATUS" = "cancelled" ]; then
+            TITLE="[KASIRV2 ADMIN] - ⚠️ Deploy Staging Dibatalkan"
+            COLOR=9807270
+          else
+            TITLE="[KASIRV2 ADMIN] - ❌ Deploy Staging Gagal"
+            COLOR=15158332
+          fi
+
+          PAYLOAD=$(jq -n \
+            --arg title "$TITLE" \
+            --argjson color "$COLOR" \
+            --arg repo "$GITHUB_REPOSITORY" \
+            --arg branch "$GITHUB_REF_NAME" \
+            --arg actor "$GITHUB_ACTOR" \
+            --arg sha "$SHORT_SHA" \
+            --arg commit_url "$COMMIT_URL" \
+            --arg msg "$FIRST_LINE_MSG" \
+            --arg run_url "$RUN_URL" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{
+              embeds: [{
+                title: $title,
+                color: $color,
+                fields: [
+                  { name: "Repository", value: $repo, inline: true },
+                  { name: "Branch", value: $branch, inline: true },
+                  { name: "Triggered by", value: $actor, inline: true },
+                  { name: "Commit", value: ("[`" + $sha + "`](" + $commit_url + ") " + $msg), inline: false },
+                  { name: "Workflow Run", value: ("[Lihat Log](" + $run_url + ")"), inline: false }
+                ],
+                timestamp: $timestamp
+              }]
+            }')
+
+          curl -fsSL -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL"
