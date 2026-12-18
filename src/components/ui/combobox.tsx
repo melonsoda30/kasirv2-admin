@@ -66,7 +66,7 @@ export function Combobox({
             actionsRef.current?.close();
           }
         }}
-        className="relative inline-flex min-h-9 w-full min-w-0 items-center rounded-lg border border-slate-200 bg-white text-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/25 data-disabled:opacity-50"
+        className="relative inline-flex min-h-9 w-full min-w-0 items-center rounded-xl border border-slate-200/80 bg-white text-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 data-disabled:opacity-50"
       >
         <ComboboxPrimitive.Input
           id={id}
@@ -85,7 +85,7 @@ export function Combobox({
         <ComboboxPrimitive.Positioner sideOffset={4} className="z-50">
           <ComboboxPrimitive.Popup
             data-slot="combobox-content"
-            className="w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-lg border border-slate-200 bg-white text-sm text-slate-900 shadow-lg"
+            className="w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-xl border border-slate-200/80 bg-white text-sm text-slate-900"
           >
             <ComboboxPrimitive.Empty className="px-4 py-2 text-slate-500 empty:p-0">
               Tidak ada pilihan yang cocok.

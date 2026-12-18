@@ -83,7 +83,7 @@ export function Table<TData>({
   const start = pageIndex * pageSize;
 
   return (
-    <div className={cn("min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm", className)}>
+    <div className={cn("min-w-0 overflow-hidden rounded-2xl border border-slate-200/70 bg-white", className)}>
       <div className="max-h-[70vh] overflow-auto">
         <table className="w-full border-separate border-spacing-0 text-left text-sm">
           <thead>
@@ -95,7 +95,7 @@ export function Table<TData>({
                     scope="col"
                     colSpan={header.colSpan}
                     className={cn(
-                      "sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-4 py-2 text-left text-xs font-semibold whitespace-nowrap text-slate-600",
+                      "sticky top-0 z-10 border-b border-slate-100 bg-slate-50/80 px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap text-slate-500",
                       header.column.columnDef.meta?.headerClassName,
                     )}
                   >
@@ -132,7 +132,7 @@ export function Table<TData>({
             ) : (
               <>
                 {rows.map((row) => (
-                  <tr key={row.id} className="group hover:bg-slate-50">
+                  <tr key={row.id} className="group transition-colors hover:bg-slate-50/80">
                     {row.getVisibleCells().map((cell) => {
                       const { cell: template, meta } = cell.column.columnDef;
                       const context = cell.getContext();
@@ -168,7 +168,7 @@ export function Table<TData>({
         </table>
       </div>
       {(footer || pagination) && (
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2 text-sm text-slate-500">
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
           {footer ?? (
             <span>
               {rows.length > 0 &&

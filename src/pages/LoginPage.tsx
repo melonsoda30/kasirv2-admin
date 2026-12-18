@@ -60,8 +60,11 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-svh place-items-center bg-slate-50 p-6">
-      <section className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="login-heading">
-        <h1 id="login-heading" className="mb-6 text-xl font-semibold">Masuk ke LicenseHub</h1>
+      <section className="w-full max-w-sm rounded-2xl border border-slate-200/70 bg-white p-6" aria-labelledby="login-heading">
+        <div className="mb-6 flex items-center gap-2">
+          <span className="inline-grid size-8 place-items-center rounded-xl bg-blue-600 text-sm font-bold text-white" aria-hidden="true">L</span>
+          <h1 id="login-heading" className="text-xl font-semibold tracking-tight text-slate-900">Masuk ke LicenseHub</h1>
+        </div>
         <ErrorToast error={error ?? sessionMessage} />
         <span className="sr-only" role="status">{isPending && "Sedang masuk"}</span>
         <form
@@ -78,7 +81,7 @@ export default function LoginPage() {
               </span>
             </span>
             <input
-              className="h-10 rounded-md border border-slate-300 px-4 font-normal focus-visible:outline-2 focus-visible:outline-blue-600"
+              className="h-10 rounded-xl border border-slate-200/80 bg-white px-4 font-normal focus-visible:outline-2 focus-visible:outline-blue-600"
               id="login-username"
               name="username"
               autoComplete="username"
@@ -97,7 +100,7 @@ export default function LoginPage() {
             </label>
             <div className="relative">
               <input
-                className="h-10 w-full rounded-md border border-slate-300 pr-10 pl-4 focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="h-10 w-full rounded-xl border border-slate-200/80 bg-white pr-10 pl-4 focus-visible:outline-2 focus-visible:outline-blue-600"
                 id="login-password"
                 name="password"
                 type={showPassword ? "text" : "password"}

@@ -3,11 +3,11 @@ import type { PlanDistributionEntry } from "../../state/dashboard-api";
 import { PlanDonutChart } from "./PlanDonutChart";
 
 const planColors = [
-  { fill: "var(--color-blue-500)", swatch: "bg-blue-500" },
-  { fill: "var(--color-indigo-600)", swatch: "bg-indigo-600" },
-  { fill: "var(--color-amber-500)", swatch: "bg-amber-500" },
-  { fill: "var(--color-emerald-600)", swatch: "bg-emerald-600" },
-  { fill: "var(--color-sky-500)", swatch: "bg-sky-500" },
+  { fill: "var(--color-blue-600)", swatch: "bg-blue-600" },
+  { fill: "var(--color-blue-400)", swatch: "bg-blue-400" },
+  { fill: "var(--color-sky-400)", swatch: "bg-sky-400" },
+  { fill: "var(--color-blue-200)", swatch: "bg-blue-200" },
+  { fill: "var(--color-slate-300)", swatch: "bg-slate-300" },
 ];
 
 export function PlanDistribution({
@@ -21,16 +21,24 @@ export function PlanDistribution({
     value: plan.total,
     ...planColors[index % planColors.length],
   }));
+  const total = distribution.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm p-6 min-h-0 md:min-h-[294px]">
-      <h2 className="text-base font-semibold">Distribusi Paket</h2>
+    <section className="flex h-full min-w-0 flex-col rounded-2xl border border-slate-200/70 bg-white p-6">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">
+          Distribusi Paket
+        </h2>
+        <p className="text-xs text-slate-500">
+          {rupiah.format(total)} total lisensi aktif
+        </p>
+      </div>
       <div className="my-4 grid justify-items-center gap-2">
         <PlanDonutChart slices={distribution} />
       </div>
       {distribution.length ? (
         <ul
-          className="grid list-none gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 [&_li]:grid [&_li]:grid-cols-[9px_1fr_auto] [&_li]:items-center [&_li]:gap-2 [&_strong]:text-slate-900 [&_strong]:tabular-nums"
+          className="mt-auto grid list-none gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600 [&_li]:grid [&_li]:grid-cols-[10px_1fr_auto] [&_li]:items-center [&_li]:gap-2 [&_strong]:font-semibold [&_strong]:text-slate-900 [&_strong]:tabular-nums"
           aria-label="Jumlah lisensi per paket"
         >
           {distribution.map(({ key, name, value, swatch }) => (
@@ -39,7 +47,7 @@ export function PlanDistribution({
                 className={"size-2.5 rounded-full " + swatch}
                 aria-hidden="true"
               />
-              <span>{name}</span>
+              <span className="truncate">{name}</span>
               <strong>{rupiah.format(value)}</strong>
             </li>
           ))}

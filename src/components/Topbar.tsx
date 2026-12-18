@@ -52,14 +52,14 @@ export function Topbar({
   }, [popover, onPopoverChange]);
 
   return (
-    <header className="sticky top-0 z-[4] flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 md:px-6">
+    <header className="sticky top-0 z-[4] flex min-h-16 items-center justify-between gap-4 border-b border-slate-200/70 bg-slate-50/90 px-4 backdrop-blur-sm md:px-6">
       <SidebarTrigger
         className="shrink-0"
         aria-label="Tampilkan atau ringkas menu navigasi"
         aria-keyshortcuts="Control+B Meta+B"
       />
       <nav
-        className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-md:hidden [&_a]:text-slate-500 [&_a:hover]:text-blue-600 [&_svg]:text-slate-500"
+        className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-md:hidden [&_a]:text-slate-500 [&_a:hover]:text-blue-600 [&_strong]:font-semibold [&_strong]:text-slate-900 [&_svg]:text-slate-400"
         aria-label="Breadcrumb"
       >
         <Link to={paths.dashboard}>Beranda</Link>
@@ -86,7 +86,7 @@ export function Topbar({
           <Button
             variant="ghost"
             size="icon"
-            className="relative [&>span]:absolute [&>span]:top-2 [&>span]:right-2 [&>span]:size-[7px] [&>span]:rounded-full [&>span]:border [&>span]:border-white [&>span]:bg-blue-500"
+            className="relative rounded-xl border border-slate-200/70 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 [&>span]:absolute [&>span]:top-2 [&>span]:right-2 [&>span]:size-2 [&>span]:rounded-full [&>span]:ring-2 [&>span]:ring-white [&>span]:bg-blue-600"
             aria-label={unread ? "Notifikasi baru" : "Notifikasi"}
             aria-expanded={popover === "notifications"}
             onClick={() =>
@@ -99,8 +99,8 @@ export function Topbar({
             {unread && <span />}
           </Button>
           {popover === "notifications" && (
-            <div className="absolute top-full right-0 z-10 mt-2 min-w-full rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg w-72 max-md:max-w-[80vw]">
-              <h2 className="font-semibold">Notifikasi</h2>
+            <div className="absolute top-full right-0 z-10 mt-2 w-72 min-w-full rounded-2xl border border-slate-200/70 bg-white p-4 text-slate-900 max-md:max-w-[80vw]">
+              <h2 className="text-sm font-semibold text-slate-900">Notifikasi</h2>
               <Timeline items={[]} />
             </div>
           )}

@@ -28,7 +28,7 @@ export function FilterContent({
     <div id={id}>
       <section
         hidden={!open}
-        className="mb-4 min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        className="mb-4 min-w-0 rounded-2xl border border-slate-200/70 bg-white p-4"
         aria-label="Filter"
       >
         <div className={cn("grid gap-4", gridClassName)}>{children}</div>
@@ -41,7 +41,7 @@ export function FilterContent({
           {activePills.map((pill) => (
             <li
               key={pill.key}
-              className="flex min-h-[30px] min-w-0 max-w-full items-center justify-self-start gap-2 rounded-full border border-slate-200 bg-blue-50 px-2 py-0 text-xs text-blue-600"
+              className="flex min-h-8 min-w-0 max-w-full items-center justify-self-start gap-2 rounded-full border border-blue-200/70 bg-blue-50/80 px-2 py-0 text-xs text-blue-700"
             >
               <span
                 className="wrap-anywhere"

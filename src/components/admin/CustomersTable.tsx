@@ -49,7 +49,10 @@ const baseColumns: ColumnDef<Customer>[] = [
     id: "status",
     header: "Status",
     cell: ({ row }) => (
-      <Badge label={customerStatusLabels[row.original.status]} />
+      <Badge
+        status={row.original.status}
+        label={customerStatusLabels[row.original.status]}
+      />
     ),
   },
   {

@@ -67,7 +67,10 @@ export default function AdminsPage() {
       id: "status",
       header: "Status",
       cell: ({ row: { original } }) => (
-        <Badge label={original.status === "active" ? "Aktif" : "Nonaktif"} />
+        <Badge
+          status={original.status === "active" ? "active" : "inactive"}
+          label={original.status === "active" ? "Aktif" : "Nonaktif"}
+        />
       ),
     },
     // {
@@ -130,7 +133,7 @@ export default function AdminsPage() {
       </PageHeading>
       {profile.isPending && (
         <div
-          className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4"
+          className="grid gap-4 rounded-2xl border border-slate-200/70 bg-white p-6"
           role="status"
         >
           <span className="sr-only">Memuat daftar admin</span>
@@ -154,7 +157,7 @@ export default function AdminsPage() {
         </>
       )}
       {!loading && !error && !isOwner && (
-        <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        <p className="rounded-2xl border border-slate-200/70 bg-white p-6 text-sm text-slate-600">
           Daftar admin hanya tersedia untuk pemilik.
         </p>
       )}

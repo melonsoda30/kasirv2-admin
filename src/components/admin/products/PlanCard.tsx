@@ -20,7 +20,7 @@ export function PlanCard({
     .filter(Boolean);
 
   return (
-    <article className="flex h-full min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+    <article className="flex h-full min-w-0 flex-col rounded-2xl border border-slate-200/70 bg-white p-6">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <ProductStatusBadge active={plan.status === "active"} />
         {plan.badge && (

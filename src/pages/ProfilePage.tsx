@@ -23,7 +23,7 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeading title="Profil" subtitle="Informasi akun admin yang sedang digunakan" />
-      <section className="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="max-w-3xl rounded-2xl border border-slate-200/70 bg-white p-6">
         {profile.isPending && (
           <div className="grid gap-4" role="status">
             <span className="sr-only">Memuat profil admin</span>

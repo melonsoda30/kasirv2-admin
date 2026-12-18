@@ -114,16 +114,16 @@ export default function DashboardPage() {
       {data && (
         <>
           {data.status_summary.pending > 0 && (
-            <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2">
-              <span className="inline-grid size-8 flex-none place-items-center rounded-lg bg-slate-100 text-slate-600">
+            <div className="mb-4 flex flex-wrap items-center gap-4 rounded-2xl border border-amber-200/70 bg-amber-50/70 px-6 py-4">
+              <span className="inline-grid size-10 flex-none place-items-center rounded-xl bg-amber-100/80 text-amber-700">
                 <CreditCard size={18} strokeWidth={1.8} aria-hidden="true" />
               </span>
-              <div>
-                <div className="text-sm font-semibold text-slate-900">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-amber-950">
                   {rupiah.format(data.status_summary.pending)} akun menunggu
                   pembayaran
                 </div>
-                <div className="text-sm text-slate-600">
+                <div className="text-xs text-amber-800/80">
                   Akun sudah punya kode lisensi dan dapat dipakai setelah
                   tagihan lunas.
                 </div>
@@ -131,7 +131,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-4">
+          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {data.kpi.map((item) => {
               const KpiIcon = kpiIcons[item.key] ?? TrendingUp;
               const value =
@@ -144,38 +144,50 @@ export default function DashboardPage() {
                 item.delta_pct === null
                   ? null
                   : (item.delta_dir === "up"
-                      ? "+"
+                      ? "↗ "
                       : item.delta_dir === "down"
-                        ? "−"
+                        ? "↘ "
                         : "") +
                     percent.format(Math.abs(item.delta_pct)) +
                     "%";
+              const deltaTone =
+                item.delta_dir === "up"
+                  ? "positive"
+                  : item.delta_dir === "down"
+                    ? "negative"
+                    : "neutral";
               return (
                 <section
-                  className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm px-4 py-4"
+                  className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white p-6"
                   key={item.key}
                 >
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <span className="inline-grid size-7.5 flex-none place-items-center rounded-lg bg-blue-50 text-blue-600">
-                      <KpiIcon size={18} strokeWidth={1.8} aria-hidden="true" />
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                    <span className="inline-grid size-8 flex-none place-items-center rounded-xl bg-blue-50 text-blue-600">
+                      <KpiIcon size={16} strokeWidth={1.8} aria-hidden="true" />
                     </span>
-                    {item.label}
+                    <span className="truncate">{item.label}</span>
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2 [&_strong]:text-[clamp(22px,2vw,30px)] [&_strong]:leading-tight [&_strong]:tracking-[-0.035em] [&_strong]:tabular-nums">
-                    <strong>{value}</strong>
-                    {delta !== null && <Badge label={delta} />}
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <strong className="text-[clamp(22px,2vw,28px)] leading-tight font-semibold tracking-tight text-slate-900 tabular-nums">
+                      {value}
+                    </strong>
+                    {delta !== null && (
+                      <Badge status={deltaTone} label={delta} />
+                    )}
                   </div>
                 </section>
               );
             })}
           </div>
 
-          <div className="mb-4 grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <section className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm p-6 min-h-7.5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <section className="min-w-0 rounded-2xl border border-slate-200/70 bg-white p-6 lg:col-span-8">
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-semibold">Grafik Pendapatan</h2>
-                  <p className="text-sm text-slate-500">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Grafik Pendapatan
+                  </h2>
+                  <p className="text-xs text-slate-500">
                     Total penerimaan lisensi berlangganan
                   </p>
                 </div>
@@ -189,13 +201,26 @@ export default function DashboardPage() {
               )}
             </section>
 
-            <PlanDistribution plans={data.plan_distribution} />
-            <ExpiringLicenses
-              licenses={data.expiring}
-              total={data.status_summary.expiring}
-            />
-            <section className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm p-6">
-              <h2 className="text-base font-semibold">Aktivitas Terbaru</h2>
+            <div className="min-w-0 lg:col-span-4">
+              <PlanDistribution plans={data.plan_distribution} />
+            </div>
+
+            <div className="min-w-0 lg:col-span-8">
+              <ExpiringLicenses
+                licenses={data.expiring}
+                total={data.status_summary.expiring}
+              />
+            </div>
+
+            <section className="min-w-0 rounded-2xl border border-slate-200/70 bg-white p-6 lg:col-span-4">
+              <div className="mb-4">
+                <h2 className="text-base font-semibold text-slate-900">
+                  Aktivitas Terbaru
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Pembaruan lisensi dan pembayaran terkini
+                </p>
+              </div>
               {data.activity.length ? (
                 <ActivityList items={data.activity.map(formatActivity)} />
               ) : (

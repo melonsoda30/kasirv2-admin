@@ -121,7 +121,7 @@ export function ProductCard({
   return (
     <section
       aria-labelledby={headingId}
-      className="min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="min-w-0 rounded-2xl border border-slate-200/70 bg-white"
     >
       <header className="flex items-start justify-between gap-4 p-4 sm:p-6">
         <div className="flex min-w-0 items-start gap-4">
@@ -161,7 +161,7 @@ export function ProductCard({
         )}
       </header>
 
-      <div className="rounded-b-2xl border-t border-slate-200 bg-slate-50 p-4 sm:p-6">
+      <div className="rounded-b-2xl border-t border-slate-100 bg-slate-50/70 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button
             size="sm"
@@ -232,7 +232,6 @@ export function ProductCard({
               />
             ) : view === "table" ? (
               <Table
-                className="shadow-none"
                 data={plans.data ?? []}
                 columns={[...planColumns, planAction]}
                 getRowId={(row) => String(row.id)}

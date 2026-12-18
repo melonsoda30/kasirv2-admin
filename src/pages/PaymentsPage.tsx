@@ -9,9 +9,12 @@ import {
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   CheckCircle2,
+  Clock,
   EllipsisVertical,
   Eye,
+  ReceiptText,
   RefreshCw,
+  Wallet,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -141,7 +144,7 @@ export default function PaymentsPage() {
 
   const pageSizeOptions = pageSizes.map((size) => ({
     value: String(size),
-    label: size,
+    label: String(size),
   }));
 
   const pills = [
@@ -387,35 +390,49 @@ export default function PaymentsPage() {
           </>
         ) : (
           <>
-            <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="text-xs font-medium text-slate-500">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white p-6">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span className="inline-grid size-8 flex-none place-items-center rounded-xl bg-amber-50 text-amber-600">
+                  <Clock size={16} strokeWidth={1.8} aria-hidden="true" />
+                </span>
                 Menunggu Pembayaran
-              </span>
-              <strong className="text-xl font-bold text-slate-950">
+              </div>
+              <strong className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                 {summary?.pending_amount_text ||
                   money(summary?.pending_amount ?? 0)}
               </strong>
             </div>
-            <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="text-xs font-medium text-slate-500">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white p-6">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span className="inline-grid size-8 flex-none place-items-center rounded-xl bg-blue-50 text-blue-600">
+                  <Wallet size={16} strokeWidth={1.8} aria-hidden="true" />
+                </span>
                 Dibayar Bulan Ini
-              </span>
-              <strong className="text-xl font-bold text-slate-950">
+              </div>
+              <strong className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                 {summary?.paid_this_month_text ||
                   money(summary?.paid_this_month ?? 0)}
               </strong>
             </div>
-            <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="text-xs font-medium text-slate-500">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white p-6">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span className="inline-grid size-8 flex-none place-items-center rounded-xl bg-blue-50 text-blue-600">
+                  <ReceiptText size={16} strokeWidth={1.8} aria-hidden="true" />
+                </span>
                 Total Tagihan
-              </span>
-              <strong className="text-xl font-bold text-slate-950">
+              </div>
+              <strong className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                 {summary?.all ?? 0}
               </strong>
             </div>
-            <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="text-xs font-medium text-slate-500">Gagal</span>
-              <strong className="text-xl font-bold text-slate-950">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white p-6">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span className="inline-grid size-8 flex-none place-items-center rounded-xl bg-rose-50 text-rose-600">
+                  <XCircle size={16} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                Gagal
+              </div>
+              <strong className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
                 {(summary?.failed ?? 0) + (summary?.refunded ?? 0)}
               </strong>
             </div>

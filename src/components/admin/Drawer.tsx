@@ -47,11 +47,11 @@ export function Drawer({
           size="icon"
           aria-label="Tutup"
           onClick={close}
-          className="pointer-events-auto mt-2 shrink-0 rounded-lg bg-white text-slate-600 shadow-lg hover:bg-slate-100 hover:text-slate-900"
+          className="pointer-events-auto mt-2 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900"
         >
           <X size={18} strokeWidth={1.8} aria-hidden="true" />
         </Button>
-        <div className="pointer-events-auto flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="pointer-events-auto flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
             <h2 id={titleId} className="text-lg font-semibold text-slate-950">
               {title}

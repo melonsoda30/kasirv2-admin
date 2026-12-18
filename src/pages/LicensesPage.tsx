@@ -414,7 +414,13 @@ export default function LicensesPage() {
           >
             {label}
             {summary?.[key] !== undefined && (
-              <span className="rounded-full bg-slate-500/15 px-2 text-xs tabular-nums">
+              <span
+                className={`rounded-full px-2 text-xs tabular-nums ${
+                  status === key
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
                 {rupiah.format(summary[key])}
               </span>
             )}

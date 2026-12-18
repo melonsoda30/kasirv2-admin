@@ -14,7 +14,8 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
-import { Badge } from "./Badge";
+import { Badge, type BadgeStatus } from "./Badge";
+import { PaymentStatusBadge } from "./PaymentStatusBadge";
 import { Table } from "./Table";
 import { CustomerActivityDrawer } from "./customers/CustomerActivityDrawer";
 import { Button } from "../ui/button";
@@ -26,7 +27,7 @@ import type {
   CustomerPayment,
 } from "../../state/customer-api";
 
-const bentoCard = "min-w-0 rounded-2xl border border-slate-200 bg-white";
+const bentoCard = "min-w-0 rounded-2xl border border-slate-200/70 bg-white";
 const dateFormatter = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" });
 
 function formatDate(value: string | null) {
@@ -41,25 +42,17 @@ function formatTimestamp(value: string | null) {
   return time ? formatDate(value) + ", " + time : formatDate(value);
 }
 
-const customerStatusStyles: Record<string, string> = {
-  active: "bg-emerald-50 text-emerald-700",
-  suspended: "bg-amber-50 text-amber-700",
-  deleted: "bg-rose-50 text-rose-700",
-};
-
-const paymentStatuses: Record<string, string> = {
-  paid: "Lunas",
-  pending: "Menunggu pembayaran",
-  failed: "Gagal",
-  expired: "Kedaluwarsa",
-};
-
-const paymentStatusStyles: Record<string, string> = {
-  paid: "bg-emerald-50 text-emerald-700",
-  pending: "bg-amber-50 text-amber-700",
-  failed: "bg-rose-50 text-rose-700",
-  expired: "bg-rose-50 text-rose-700",
-};
+function inferLicenseBadgeStatus(label: string): BadgeStatus | undefined {
+  const normalized = label.trim().toLowerCase();
+  if (normalized === "aktif") return "active";
+  if (normalized.includes("segera berakhir")) return "expiring";
+  if (normalized.includes("menunggu")) return "pending";
+  if (normalized.includes("kedaluwarsa") || normalized.includes("expired")) return "expired";
+  if (normalized.includes("tangguh")) return "suspended";
+  if (normalized.includes("cabut")) return "revoked";
+  if (normalized.includes("trial")) return "trial";
+  return undefined;
+}
 
 const licenseColumns: ColumnDef<CustomerLicense>[] = [
   {
@@ -99,7 +92,12 @@ const licenseColumns: ColumnDef<CustomerLicense>[] = [
   {
     id: "status",
     header: "Status",
-    cell: ({ row }) => <Badge label={row.original.status_label} />,
+    cell: ({ row }) => (
+      <Badge
+        status={inferLicenseBadgeStatus(row.original.status_label)}
+        label={row.original.status_label}
+      />
+    ),
   },
 ];
 
@@ -140,18 +138,7 @@ function paymentColumns(
     {
       id: "status",
       header: "Status",
-      cell: ({ row }) => {
-        const status = row.original.status;
-        const style =
-          paymentStatusStyles[status] ?? "bg-slate-100 text-slate-700";
-        return (
-          <span
-            className={`inline-flex h-6 w-fit items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ${style}`}
-          >
-            {paymentStatuses[status] ?? status}
-          </span>
-        );
-      },
+      cell: ({ row }) => <PaymentStatusBadge status={row.original.status} />,
     },
     {
       id: "paid",
@@ -186,8 +173,6 @@ export function CustomerDetailContent({
   const location = [customer.city, customer.province]
     .filter(Boolean)
     .join(", ");
-  const statusStyle =
-    customerStatusStyles[customer.status] ?? "bg-slate-100 text-slate-700";
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
@@ -206,14 +191,13 @@ export function CustomerDetailContent({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="wrap-anywhere text-2xl font-semibold tracking-tight text-slate-950">
+                <h1 className="wrap-anywhere text-2xl font-semibold tracking-tight text-slate-900">
                   {customer.company_name}
                 </h1>
-                <span
-                  className={`inline-flex h-6 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ${statusStyle}`}
-                >
-                  {customerStatusLabels[customer.status] ?? customer.status}
-                </span>
+                <Badge
+                  status={customer.status}
+                  label={customerStatusLabels[customer.status] ?? customer.status}
+                />
               </div>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-500">
                 <span className="font-mono">{customer.customer_code}</span>
@@ -345,10 +329,10 @@ export function CustomerDetailContent({
           }
         >
           <div className="flex items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">
               <Wallet className="size-4" aria-hidden="true" />
             </span>
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-slate-500">
               Total Dibayar
             </span>
           </div>
@@ -361,10 +345,10 @@ export function CustomerDetailContent({
           className={bentoCard + " flex flex-col justify-between gap-4 p-4"}
         >
           <div className="flex items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">
               <KeyRound className="size-4" aria-hidden="true" />
             </span>
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-medium text-slate-500">
               Lisensi
             </span>
           </div>

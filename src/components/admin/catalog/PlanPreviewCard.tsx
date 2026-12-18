@@ -20,7 +20,7 @@ export function PlanPreviewCard({
       <p className="text-xs text-slate-500">
         Periksa pratinjau tampilan kartu dan detail paket sebelum menyimpan.
       </p>
-      <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-4">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <span
             className={`inline-flex h-6 w-fit items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ${

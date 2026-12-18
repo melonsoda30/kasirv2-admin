@@ -127,7 +127,7 @@ function SidebarProvider({
             } as React.CSSProperties
           }
           className={cn(
-            "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-slate-900",
+            "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-slate-50",
             className,
           )}
           {...props}
@@ -158,7 +158,7 @@ function Sidebar({
       <div
         data-slot="sidebar"
         className={cn(
-          "flex h-full w-(--sidebar-width) flex-col bg-slate-900 text-slate-200",
+          "flex h-full w-(--sidebar-width) flex-col border-r border-slate-200/70 bg-white text-slate-600",
           className,
         )}
         {...props}
@@ -175,7 +175,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-slate-900 p-0 text-slate-200 [&>button]:bg-slate-800 [&>button]:text-white"
+          className="w-(--sidebar-width) border-r border-slate-200/70 bg-white p-0 text-slate-600 [&>button]:bg-slate-100 [&>button]:text-slate-700"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -205,7 +205,7 @@ function Sidebar({
 
   return (
     <div
-      className="group peer hidden shrink-0 text-slate-200 md:block"
+      className="group peer hidden shrink-0 text-slate-600 md:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
@@ -234,7 +234,7 @@ function Sidebar({
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=left]:border-slate-200/70 group-data-[side=right]:border-l group-data-[side=right]:border-slate-200/70",
           className,
         )}
         {...props}
@@ -242,7 +242,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex h-full w-full flex-col bg-slate-900 group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-slate-800 group-data-[variant=floating]:shadow-sm"
+          className="flex h-full w-full flex-col bg-white group-data-[variant=floating]:rounded-2xl group-data-[variant=floating]:border group-data-[variant=floating]:border-slate-200/70"
         >
           {children}
         </div>
@@ -339,7 +339,7 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-slate-200/70 ring-blue-500 outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        "flex h-8 shrink-0 items-center rounded-lg px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 ring-blue-500 outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
         "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
         className,
       )}
@@ -385,17 +385,17 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-blue-500 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-slate-800 hover:text-white focus-visible:ring-2 active:bg-slate-800 active:text-white disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-blue-600 data-[active=true]:font-medium data-[active=true]:text-white data-[state=open]:hover:bg-slate-800 data-[state=open]:hover:text-white [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-xl p-2 text-left text-sm text-slate-600 ring-blue-500 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 outline-hidden transition-[width,height,padding,background-color,color] group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-slate-100/80 hover:text-slate-900 focus-visible:ring-2 active:bg-slate-100 active:text-slate-900 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-blue-600 data-[active=true]:font-medium data-[active=true]:text-white data-[active=true]:hover:bg-blue-600 data-[active=true]:hover:text-white data-[state=open]:hover:bg-slate-100 data-[state=open]:hover:text-slate-900 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "hover:bg-slate-800 hover:text-white",
+        default: "hover:bg-slate-100/80 hover:text-slate-900",
         outline:
-          "bg-white ring-1 ring-slate-700 hover:bg-slate-800 hover:text-white hover:ring-slate-600",
+          "bg-white ring-1 ring-slate-200 hover:bg-slate-100 hover:text-slate-900 hover:ring-slate-300",
       },
       size: {
-        default: "h-9 text-sm",
-        sm: "h-7 text-xs",
+        default: "h-10 text-sm",
+        sm: "h-8 text-xs",
         lg: "h-12 text-sm",
       },
     },

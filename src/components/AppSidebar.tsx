@@ -18,8 +18,8 @@ export function AppSidebar({ admin, isOwner, onProfile, onChangePassword, onSign
 
   return <Sidebar collapsible="icon">
     <SidebarHeader className="p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
-      <Link className="flex w-fit items-center gap-2 text-base font-bold text-white" to={paths.dashboard} aria-label="LicenseHub, Dashboard" onClick={() => setOpenMobile(false)}>
-        <span className="inline-grid size-8 place-items-center rounded-lg bg-blue-600 text-[15px] font-bold text-white">L</span><span className="group-data-[collapsible=icon]:hidden">LicenseHub</span>
+      <Link className="flex w-fit items-center gap-2 text-base font-semibold tracking-tight text-slate-900" to={paths.dashboard} aria-label="LicenseHub, Dashboard" onClick={() => setOpenMobile(false)}>
+        <span className="inline-grid size-8 place-items-center rounded-xl bg-blue-600 text-sm font-bold text-white">L</span><span className="group-data-[collapsible=icon]:hidden">LicenseHub</span>
       </Link>
     </SidebarHeader>
     <SidebarContent>

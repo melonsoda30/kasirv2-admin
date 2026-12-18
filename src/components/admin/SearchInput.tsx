@@ -18,7 +18,7 @@ export function SearchInput({
 
   useEffect(() => () => window.clearTimeout(timer.current), [value])
 
-  return <span className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-slate-500 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/25">
+  return <span className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-slate-400 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
     <SearchIcon size={17} className="shrink-0" strokeWidth={1.8} aria-hidden="true" />
     <input
       type="search"

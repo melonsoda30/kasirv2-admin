@@ -7,6 +7,12 @@ export function ProductStatusBadge({ active }: { active: boolean }) {
           : "bg-slate-100 text-slate-600"
       }`}
     >
+      <span
+        className={`size-1.5 shrink-0 rounded-full ${
+          active ? "bg-emerald-500" : "bg-slate-400"
+        }`}
+        aria-hidden="true"
+      />
       {active ? "Aktif" : "Nonaktif"}
     </span>
   );

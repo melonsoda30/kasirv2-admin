@@ -54,7 +54,7 @@ export function GlobalSearch({ licenses, open, onOpen, onClose, onLicense }: {
       aria-expanded={open} aria-controls="search-results" onFocus={onOpen}
       onChange={(event) => { setQuery(event.target.value); onOpen() }} />
     <kbd className="rounded border border-slate-200 bg-white px-2 font-mono text-xs whitespace-nowrap">⌘ K</kbd>
-    <div className="absolute top-full right-0 z-10 mt-2 min-w-full rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg w-[320px] max-md:right-auto max-md:left-0 max-md:w-[min(320px,80vw)] [&>button]:flex [&>button]:w-full [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-lg [&>button]:border-0 [&>button]:bg-transparent [&>button]:p-2 [&>button]:text-left [&>button:hover]:bg-blue-50 [&_small]:block [&_small]:text-slate-500" id="search-results" hidden={!open}>
+    <div className="absolute top-full right-0 z-10 mt-2 min-w-full rounded-xl border border-slate-200 bg-white p-4 text-slate-900 w-[320px] max-md:right-auto max-md:left-0 max-md:w-[min(320px,80vw)] [&>button]:flex [&>button]:w-full [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-lg [&>button]:border-0 [&>button]:bg-transparent [&>button]:p-2 [&>button]:text-left [&>button:hover]:bg-blue-50 [&_small]:block [&_small]:text-slate-500" id="search-results" hidden={!open}>
       {!term && <p className="text-sm text-slate-500">Masukkan kode lisensi, nama akun, atau pelanggan.</p>}
       {term && !results.length && !customers.length && <p className="text-sm text-slate-500">Tidak ada hasil yang cocok.</p>}
       {customers.map((row) => <button type="button" key={row.customerId} onClick={() => selectCustomer(row.customerId)}>
